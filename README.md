@@ -199,8 +199,9 @@ printf '%s' 'your password' | sha512sum    # macOS: shasum -a 512
 
 ## Themes
 
-The interface is light by default. To make the dark theme the site default, set
-this in the `view` block of `options.json` and reload the page:
+The interface is light by default, and a dark theme is built in. To make the
+dark theme the site default, set this in the `view` block of `options.json` and
+reload the page:
 
 ~~~json
 "appearance": "dark"
@@ -209,6 +210,8 @@ this in the `view` block of `options.json` and reload the page:
 Visitors can choose another theme under **Theme** in the sidebar: the site
 default, light, dark or any theme you installed. A cookie keeps the choice in
 that browser only; it changes nothing for other visitors or on the server.
+
+![h5ai-ng in the built-in dark theme](docs/screenshot-dark.png)
 
 A theme of your own is a folder with a `theme.json` file for the colors and,
 if you like, icons. It goes in `/config/themes/<name>/` with Docker, or in
