@@ -1,5 +1,7 @@
 require('../view/viewmode');
 
+// first, so that the theme block follows the view block in the sidebar
+require('../ext/appearance');
 require('../ext/autorefresh');
 require('../ext/contextmenu');
 require('../ext/crumb');

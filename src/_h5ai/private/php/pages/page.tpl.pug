@@ -2,7 +2,8 @@ block init
 
 <?php header('Content-type: text/html;charset=utf-8'); ?>
 doctype html
-html(class='no-js', lang='en', data-color-scheme!='<?= $appearance_scheme; ?>')
+html(class='no-js', lang='en', data-color-scheme!='<?= $appearance_scheme; ?>',
+    data-appearance-id!='<?= $appearance_id; ?>', data-appearance-override!='<?= $appearance_override; ?>')
 
     head
         meta(charset='utf-8')

@@ -32,28 +32,51 @@ class Appearance {
     private $context;
     private $index_href;
     private $package = null;
-    private $css = null;
-    private $color_scheme = null;
+    private $is_override = false;
     private $type_ids = null;
 
-    public function __construct($context) {
+    private function __construct($context) {
         $this->context = $context;
-        $setup = $context->get_setup();
-        $this->index_href = $setup->get('INDEX_HREF');
-        $id = $context->query_option('view.appearance', 'light');
-        if ($id === 'light' || $id === '') {
-            return;
-        }
-        if (!is_string($id) || !preg_match('/\A[a-z0-9][a-z0-9-]{0,31}\z/', $id)) {
-            Logger::log('invalid appearance ID');
-            return;
+        $this->index_href = $context->get_setup()->get('INDEX_HREF');
+    }
+
+    public static function for_request($context) {
+        $appearance = new self($context);
+        $appearance->package = $appearance->resolve($_COOKIE[$appearance->get_cookie_name()] ?? null);
+        if ($appearance->package !== null) {
+            $appearance->is_override = true;
+            return $appearance;
         }
 
-        $root = realpath($setup->get('THEMES_BUNDLED_PATH'));
+        $id = $context->query_option('view.appearance', 'light');
+        $appearance->package = $appearance->resolve($id === '' ? 'light' : $id, log_option: true)
+            ?? $appearance->resolve('light');
+        return $appearance;
+    }
+
+    public static function for_id($context, $id) {
+        $appearance = new self($context);
+        $appearance->package = $appearance->resolve($id);
+        return $appearance;
+    }
+
+    private function resolve($id, $log_option = false) {
+        if ($id === 'light') {
+            return ['id' => $id, 'path' => null, 'css' => null, 'scheme' => null];
+        }
+        if (!is_string($id) || !preg_match('/\A[a-z0-9][a-z0-9-]{0,31}\z/', $id)) {
+            if ($log_option) {
+                Logger::log('invalid appearance ID');
+            }
+            return null;
+        }
+
+        $setup = $this->context->get_setup();
+        $root = @realpath($setup->get('THEMES_BUNDLED_PATH'));
         $bundled = $root === false ? null : $root . DIRECTORY_SEPARATOR . $id;
         $reserved = $id === 'dark' || str_starts_with($id, 'h5ai-');
         if (!$reserved && ($bundled === null || (!file_exists($bundled) && !is_link($bundled)))) {
-            $root = realpath($setup->get('THEMES_CUSTOM_PATH'));
+            $root = @realpath($setup->get('THEMES_CUSTOM_PATH'));
         }
 
         $package = $root === false ? null : self::child_path($root, $id);
@@ -63,8 +86,10 @@ class Appearance {
         if (!($manifest instanceof stdClass) || ($manifest->format ?? null) !== 1
                 || !in_array($manifest->colorScheme ?? null, ['light', 'dark'], true)
                 || (property_exists($manifest, 'colors') && !($manifest->colors instanceof stdClass))) {
-            Logger::log('missing or invalid appearance manifest', ['id' => $id]);
-            return;
+            if ($log_option) {
+                Logger::log('missing or invalid appearance manifest', ['id' => $id]);
+            }
+            return null;
         }
 
         $css = 'color-scheme:' . $manifest->colorScheme . ';';
@@ -75,17 +100,44 @@ class Appearance {
                 continue;
             }
             if (!is_string($value) || !preg_match('/\A#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\z/', $value)) {
-                Logger::log('invalid appearance color', ['id' => $id, 'role' => $key]);
-                return;
+                if ($log_option) {
+                    Logger::log('invalid appearance color', ['id' => $id, 'role' => $key]);
+                }
+                return null;
             }
             $css .= '--h5ai-' . self::COLOR_ROLES[$key] . ':' . $value . ';';
         }
-        if ($unknown_keys) {
+        if ($log_option && $unknown_keys) {
             Logger::log('ignored unknown appearance keys', ['id' => $id]);
         }
-        $this->package = $package;
-        $this->css = ':root{' . $css . "}\n";
-        $this->color_scheme = $manifest->colorScheme;
+        return ['id' => $id, 'path' => $package, 'css' => ':root{' . $css . "}\n", 'scheme' => $manifest->colorScheme];
+    }
+
+    public function get_id() {
+        return $this->package['id'] ?? null;
+    }
+
+    public function is_override() {
+        return $this->is_override;
+    }
+
+    public function get_cookie_name() {
+        return 'h5ai-appearance-' . hash('sha256', $this->context->get_setup()->get('ROOT_HREF'));
+    }
+
+    public function get_choices() {
+        $choices = ['light'];
+        $setup = $this->context->get_setup();
+        foreach (['THEMES_BUNDLED_PATH', 'THEMES_CUSTOM_PATH'] as $key) {
+            $ids = @scandir($setup->get($key), SCANDIR_SORT_NONE) ?: [];
+            sort($ids, SORT_STRING);
+            foreach ($ids as $id) {
+                if (!in_array($id, $choices, true) && $this->resolve($id) !== null) {
+                    $choices[] = $id;
+                }
+            }
+        }
+        return $choices;
     }
 
     private static function child_path($parent, $name) {
@@ -103,7 +155,8 @@ class Appearance {
     }
 
     private function get_icon_file($kind, $id) {
-        if ($this->package === null || !preg_match('/\A[A-Za-z0-9][A-Za-z0-9_-]*\z/', $id)) {
+        $path = $this->package['path'] ?? null;
+        if ($path === null || !preg_match('/\A[A-Za-z0-9][A-Za-z0-9_-]*\z/', $id)) {
             return null;
         }
         if ($kind === 'type' && in_array($id, $this->get_type_ids(), true)) {
@@ -113,7 +166,7 @@ class Appearance {
         } else {
             return null;
         }
-        $dir = self::child_path($this->package, $subdir);
+        $dir = self::child_path($path, $subdir);
         if ($dir === null || !is_dir($dir)) {
             return null;
         }
@@ -127,23 +180,23 @@ class Appearance {
     }
 
     public function get_styles_href() {
-        return $this->css === null ? null : $this->index_href . '?appearance=css';
+        return isset($this->package['css']) ? $this->index_href . '?appearance=' . $this->get_id() : null;
     }
 
     public function get_color_scheme() {
-        return $this->color_scheme;
+        return $this->package['scheme'] ?? null;
     }
 
     public function get_icon_href($kind, $id) {
         if ($this->get_icon_file($kind, $id) === null) {
             return null;
         }
-        return $this->index_href . '?icon=' . rawurlencode($kind . ':' . $id);
+        return $this->get_styles_href() . '&icon=' . rawurlencode($kind . ':' . $id);
     }
 
     public function get_icons() {
         $result = ['types' => (object) [], 'ui' => (object) []];
-        if ($this->package !== null) {
+        if (isset($this->package['path'])) {
             foreach (['type' => $this->get_type_ids(), 'ui' => self::UI_IDS] as $kind => $ids) {
                 $map = $result[$kind === 'type' ? 'types' : 'ui'];
                 foreach ($ids as $id) {
@@ -157,14 +210,14 @@ class Appearance {
         return $result;
     }
 
-    public function serve($appearance, $icon) {
+    public function serve($icon) {
         header('Cache-Control: private, no-store');
         header('X-Content-Type-Options: nosniff');
         $file = null;
         $css = null;
-        if ($appearance === 'css' && $icon === null) {
-            $css = $this->css;
-        } elseif ($appearance === null && is_string($icon)) {
+        if ($icon === null) {
+            $css = $this->package['css'] ?? null;
+        } elseif (is_string($icon)) {
             $parts = explode(':', $icon, 2);
             $file = $this->get_icon_file($parts[0], $parts[1] ?? '');
         }

@@ -8,7 +8,7 @@ This guide is for whoever runs the server: you need to edit `options.json`, and 
 
 ## Use a theme
 
-Name it in `view.appearance` in `_h5ai/private/conf/options.json` (Docker: `/config/h5ai/_h5ai/private/conf/options.json`):
+To make a theme the site default, name it in `view.appearance` in `_h5ai/private/conf/options.json` (Docker: `/config/h5ai/_h5ai/private/conf/options.json`):
 
 ```json
 "view": {
@@ -18,10 +18,27 @@ Name it in `view.appearance` in `_h5ai/private/conf/options.json` (Docker: `/con
 
 A new installation has the line, set to `"light"`.
 An `options.json` kept from an older version does not have it, which also means light; add it to the `view` block you have.
-The theme applies to every visitor; there is no switch in the interface and the visitor's system setting is not read.
+Every visitor who has not chosen a theme sees it.
 Reload the page after a change.
 
 A name that matches no valid theme shows the light look, and the PHP error log says why; see [Check a theme](#check-a-theme).
+
+## Visitor choice
+
+The **Theme** block in the sidebar offers **Site default**, **Light**, **Dark** and, by folder name, every other valid theme.
+Choosing one reloads the folder.
+Each valid theme in `bundled` and in your themes folder is offered, so keep an unfinished theme somewhere else.
+
+* The choice stays in a cookie in that browser, for the path h5ai-ng is installed under, for up to 400 days.
+  Its name starts with `h5ai-appearance-`.
+  The server reads it and never writes it.
+* **Site default** removes the cookie.
+* While a chosen theme is missing or invalid, the visitor sees the site default.
+  If the theme comes back before the visitor picks again, the old choice applies again.
+* The visitor's system setting is not read.
+* Choosing a theme needs JavaScript.
+  The plain list shows a theme that was chosen before.
+* With `view.disableSidebar` there is no Theme block; a theme chosen before still applies.
 
 ## Where themes live
 
@@ -112,6 +129,7 @@ A copy of `dark` has all the colors and light icons, so you change only what you
    With Docker the file is under `themes` in the host folder you mounted at `/config`.
    The copy belongs to root until the container starts again, so you may need `sudo` to edit it.
 3. Set `"appearance": "my-dark"`, reload the page and [check the theme](#check-a-theme).
+   To try it without changing the site default, choose `my-dark` under **Theme** in the sidebar instead.
 
 An upgrade does not change your copy.
 
@@ -134,7 +152,7 @@ A dark theme therefore sets all of them; the easiest way is to [start from `dark
 | `hoverWash` | hover fill of buttons and menu entries, drag selection | black at 3% (drag selection 10%) | `#ffffff0d` |
 | `hairline` | borders of bars and panels | black at 5% | `#ffffff14` |
 | `rule` | lines between rows and menu groups | black at 7% (plain list `#f0f0f0`, menu 8%) | `#ffffff1a` |
-| `hairlineStrong` | drag selection border, pressed sidebar button | black at 15% (button 3%) | `#ffffff59` |
+| `hairlineStrong` | drag selection border, pressed view, info and tree buttons, edge of the pressed theme choice | black at 15% (icon button fill 3%) | `#ffffff59` |
 | `rangeTrack` | size slider track | `#e0e0e0` | `#424242` |
 | `rangeThumb` | size slider handle | `#616161` | `#bdbdbd` |
 | `ok` | passed checks on the info page | `#4caf50` | `#4caf50` |
@@ -208,18 +226,21 @@ The plain list without JavaScript uses your `file`, `folder` and `folder-parent`
 The addresses below are on your server, under the path where `_h5ai` is served.
 
 **Colors.**
+Choose **Site default** under **Theme** in the sidebar, so that your own browser shows the theme in `options.json`.
 Reload the page and view its source.
-A valid theme adds a style sheet link that ends in `index.php?appearance=css`.
-`/_h5ai/public/index.php?appearance=css` then shows the colors of the theme in one line, which for `my-dark` starts like this:
+A valid theme adds a style sheet link that ends in `index.php?appearance=<name>`.
+`/_h5ai/public/index.php?appearance=my-dark` shows the colors of `my-dark` in one line, whichever theme is selected; it starts like this:
 
 ```css
 :root{color-scheme:dark;--h5ai-canvas:#000000;
 ```
 
-With `"light"`, or without `appearance`, there is no link and the address answers 404.
+With `"light"`, or without `appearance`, there is no link.
+The address answers 404 for `light` and for a name that is not a valid theme.
 
 **No link for your theme.**
 Read the PHP error log.
+It reports only the theme named in `options.json`, so name a theme there to learn why the sidebar does not offer it.
 Where it is depends on your PHP setup; with Docker:
 
 ```sh
@@ -234,8 +255,8 @@ docker logs h5ai 2>&1 | grep -A3 -E 'appearance (ID|manifest|color|keys)'
 | `ignored unknown appearance keys` | The theme is in use, but h5ai-ng skipped a key it does not know, such as a misspelled color name. |
 
 **Icons.**
-`/_h5ai/public/index.php?icon=type:folder` shows your `icons/folder`, and `?icon=ui:search` your `ui/search`.
-A 404 means the selected theme supplies no such icon: check the folder, the name, the extension, symbolic links and read permission.
+`/_h5ai/public/index.php?appearance=my-dark&icon=type:folder` shows the `icons/folder` of `my-dark`, and `&icon=ui:search` its `ui/search`.
+A 404 means the theme is not valid or supplies no such icon: check the folder, the name, the extension, symbolic links and read permission.
 The error log does not report this.
 
 ## Your own CSS

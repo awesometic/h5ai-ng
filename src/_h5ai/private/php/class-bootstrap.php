@@ -11,7 +11,7 @@ class Bootstrap {
             if ($setup->get('REQUEST_HREF') === $setup->get('INDEX_HREF')) {
                 $store = [];
                 $context = new Context(new Session($store), new Request([], ''), $setup);
-                (new Appearance($context))->serve($_GET['appearance'] ?? null, $_GET['icon'] ?? null);
+                Appearance::for_id($context, $_GET['appearance'] ?? null)->serve($_GET['icon'] ?? null);
                 return;
             }
         }
@@ -31,7 +31,10 @@ class Bootstrap {
             return;
         }
 
-        $appearance = new Appearance($context);
+        header('Cache-Control: private, no-store');
+        $appearance = Appearance::for_request($context);
+        $appearance_id = $appearance->get_id();
+        $appearance_override = $appearance->is_override() ? '1' : '0';
         $appearance_href = $appearance->get_styles_href();
         $appearance_scheme = $appearance->get_color_scheme();
         $public_href = $setup->get('PUBLIC_HREF');

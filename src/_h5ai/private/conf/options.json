@@ -29,7 +29,8 @@
     /*
     General view options.
 
-    - appearance: string, a theme package ID such as "dark", defaults to "light"
+    - appearance: string, the site default theme package ID such as "dark", defaults to "light";
+        visitors can choose another installed theme in the sidebar
     - binaryPrefix: boolean, set to true uses 1024B=1KiB when formatting file sizes (see http://en.wikipedia.org/wiki/Binary_prefix)
     - disableSidebar: boolean, hides sidebar and toggle button
     - fallbackMode: boolean, serve fallback mode

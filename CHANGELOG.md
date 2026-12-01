@@ -4,6 +4,7 @@
 ## Unreleased
 
 * add themes: set `view.appearance` in `options.json` to `dark` for the bundled dark theme, or to the name of your own theme with colors and icons (Docker: in `/config/themes`); the default is `light`, which an `options.json` without the setting also gets
+* visitors can choose the site default, light or any installed theme in the sidebar; a cookie keeps the choice per browser
 * add a [theme guide](https://github.com/awesometic/h5ai-ng/blob/main/src/_h5ai/private/themes/README.md) on using, making and checking themes
 
 

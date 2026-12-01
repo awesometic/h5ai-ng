@@ -39,6 +39,10 @@ const defaultTranslations = {
     search: 'search',
     sidebar: 'sidebar',
     size: 'Size',
+    theme: 'Theme',
+    themeDark: 'Dark',
+    themeDefault: 'Site default',
+    themeLight: 'Light',
     tree: 'Tree',
     view: 'View'
 };

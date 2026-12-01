@@ -12,6 +12,11 @@ const query = {
 if (name === 'index') {
     query.theme = true;
     query.appearance = true;
+    // asks for the icons of the theme this page was rendered with, even if the stored choice has changed since
+    const appearanceId = dom('html').attr('data-appearance-id');
+    if (appearanceId !== null) {
+        query.appearanceId = appearanceId;
+    }
     query.langs = true;
 } else if (name === 'info') {
     query.refresh = true;

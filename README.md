@@ -30,8 +30,8 @@ The [original site][h5ai] describes h5ai like this:
 * **Current PHP.** Runs on PHP 8.3 and later; the Docker image ships PHP 8.5.
 * **No third-party requests.** The fonts ship with the interface, so a page
   load stays on your server.
-* **Themes.** Switch to the dark theme or add your own colors and icons; see
-  [Themes](#themes).
+* **Themes.** Choose light, dark or your own colors and icons for the site;
+  visitors can pick another in the sidebar. See [Themes](#themes).
 * **Your h5ai setup carries over.** `options.json`, URLs and the `default` and
   `comity` icon themes keep working.
 
@@ -199,12 +199,16 @@ printf '%s' 'your password' | sha512sum    # macOS: shasum -a 512
 
 ## Themes
 
-The interface is light by default. For the dark theme, set this in the `view`
-block of `options.json` and reload the page:
+The interface is light by default. To make the dark theme the site default, set
+this in the `view` block of `options.json` and reload the page:
 
 ~~~json
 "appearance": "dark"
 ~~~
+
+Visitors can choose another theme under **Theme** in the sidebar: the site
+default, light, dark or any theme you installed. A cookie keeps the choice in
+that browser only; it changes nothing for other visitors or on the server.
 
 A theme of your own is a folder with a `theme.json` file for the colors and,
 if you like, icons. It goes in `/config/themes/<name>/` with Docker, or in

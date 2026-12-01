@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise a built image through Nginx/FPM using disposable Docker volumes."""
 import base64
+import hashlib
 import html
 import http.cookiejar
 import io
@@ -40,71 +41,95 @@ if len(sys.argv) != 3:
     raise SystemExit("Usage: python3 tests/smoke.py IMAGE PLATFORM")
 image, platform = sys.argv[1:]
 MIN_PHP_VERSION_ID = 80513
+INDEX = "/_h5ai/public/index.php"
+OPTIONS = "/config/h5ai/_h5ai/private/conf/options.json"
 name = "h5ai-smoke-" + uuid.uuid4().hex[:10]
 volumes = [name + "-config", name + "-files", name + "-logs", name + "-themes"]
 opener = urllib.request.build_opener(
     urllib.request.ProxyHandler({}),
     urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
 )
+asset_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
-def request(path="/", data=None, auth=False, headers=None):
+def request_with_headers(path="/", data=None, auth=False, headers=None, method=None, client=opener):
     headers = {"User-Agent": "h5ai-smoke", **(headers or {})}
     if auth:
         headers["Authorization"] = "Basic " + base64.b64encode(b"smoke:test-password").decode()
     if data is not None:
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url + path, json.dumps(data).encode() if data is not None else None, headers)
+    req = urllib.request.Request(url + path, json.dumps(data).encode() if data is not None else None,
+                                 headers, method=method)
     try:
-        with opener.open(req, timeout=20) as response:
-            return response.status, response.read()
-    except urllib.error.HTTPError as error:
-        return error.code, error.read()
-
-
-def asset_request(path, method="GET", auth=False):
-    headers = {"User-Agent": "h5ai-smoke"}
-    if auth:
-        headers["Authorization"] = "Basic " + base64.b64encode(b"smoke:test-password").decode()
-    req = urllib.request.Request(url + path, headers=headers, method=method)
-    try:
-        response = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=20)
+        response = client.open(req, timeout=20)
     except urllib.error.HTTPError as error:
         response = error
     with response:
         return response.status, response.headers, response.read()
 
 
+def request(path="/", data=None, auth=False, headers=None):
+    status, _, body = request_with_headers(path, data, auth, headers)
+    return status, body
+
+
+def asset_request(path, method="GET", auth=False, headers=None):
+    return request_with_headers(path, auth=auth, headers=headers, method=method, client=asset_opener)
+
+
+def appearance_styles(body):
+    return [html.unescape(href.decode()) for href in re.findall(
+        rb'<link rel="stylesheet" href="([^"]*\?appearance=[^"]*)"', body)]
+
+
 def appearance_link(auth=False):
     status, body = request(auth=auth)
     assert status == 200, status
-    matches = re.findall(rb'href="([^"]*\?appearance=css[^"]*)"', body)
+    matches = appearance_styles(body)
     assert len(matches) == 1, matches
-    return html.unescape(matches[0].decode())
+    return matches[0]
 
 
-def assert_asset(path, content_type, expected, auth=False):
-    assert path.startswith("/_h5ai/public/index.php?"), path
+def assert_personalized(headers):
+    assert headers.get("Cache-Control") == "private, no-store", headers
+    assert all(not value.startswith("h5ai-appearance-") for value in headers.get_all("Set-Cookie", [])), headers
+
+
+def assert_page_appearance(appearance_id, override=0, path="/", headers=None, stylesheet=None):
+    status, response_headers, body = request_with_headers(path, headers=headers)
+    assert status == 200, status
+    attrs = f'data-appearance-id="{appearance_id}" data-appearance-override="{override}"'.encode()
+    assert attrs in body, ("Appearance snapshot", path, attrs, re.search(rb"<html[^>]+>", body))
+    assert appearance_styles(body) == ([stylesheet] if stylesheet else []), (path, appearance_styles(body))
+    assert_personalized(response_headers)
+    return body
+
+
+def assert_asset(path, content_type, expected, auth=False, headers=None):
+    assert path.startswith(INDEX + "?"), path
     for method in ("GET", "HEAD"):
-        status, headers, body = asset_request(path, method, auth)
-        assert status == 200 and headers.get("Content-Type") == content_type, (path, method, status, headers)
-        assert headers.get("Cache-Control") == "private, no-store", headers
-        assert headers.get("X-Content-Type-Options") == "nosniff" and "Set-Cookie" not in headers, headers
-        assert int(headers["Content-Length"]) == len(expected), headers
+        status, response_headers, body = asset_request(path, method, auth, headers)
+        assert status == 200 and response_headers.get("Content-Type") == content_type, (path, method, status, response_headers)
+        assert response_headers.get("Cache-Control") == "private, no-store", response_headers
+        assert response_headers.get("X-Content-Type-Options") == "nosniff" and "Set-Cookie" not in response_headers, response_headers
+        assert int(response_headers["Content-Length"]) == len(expected), response_headers
         assert body == (expected if method == "GET" else b""), (path, method, body)
         if content_type == "image/svg+xml":
-            assert headers.get("Content-Security-Policy") == "default-src 'none'; style-src 'unsafe-inline'; sandbox", headers
+            assert response_headers.get("Content-Security-Policy") == "default-src 'none'; style-src 'unsafe-inline'; sandbox", response_headers
 
 
 def select_appearance(old, new):
-    options = "/config/h5ai/_h5ai/private/conf/options.json"
-    docker("exec", name, "sed", "-i", f's/"appearance": "{old}"/"appearance": "{new}"/', options)
-    assert f'"appearance": "{new}"' in docker("exec", name, "cat", options)
+    command = (fr'/"view": {{/a\        "appearance": "{new}",' if old is None
+               else f's/"appearance": "{old}"/"appearance": "{new}"/')
+    docker("exec", name, "sed", "-i", command, OPTIONS)
+    assert f'"appearance": "{new}"' in docker("exec", name, "cat", OPTIONS)
 
 
-def api(data, auth=False):
-    status, body = request("/_h5ai/public/index.php", data, auth)
+def api(data, auth=False, headers=None):
+    status, response_headers, body = request_with_headers(INDEX, data, auth, headers)
     assert status == 200, (status, body[:300])
+    if data.get("appearance") is True:
+        assert_personalized(response_headers)
     result = json.loads(body)
     assert "err" not in result, result
     return result
@@ -276,22 +301,25 @@ try:
                     " && cp -a /usr/share/h5ai-default/_h5ai /config/h5ai/"
                     " && sed -i '1s/v[0-9][^ ]*/v0.30.0/' /config/h5ai/_h5ai/private/conf/options.json"
                     " /config/h5ai/_h5ai/public/js/scripts.js"
+                    " && sed -i '/\"appearance\": \"light\",/d' " + OPTIONS +
                     # whose options.json the upgrade keeps, old header included
                     " && printf '\\n// smoke: kept from 0.30.0\\n' >> /config/h5ai/_h5ai/private/conf/options.json"
                     " && touch /config/h5ai/_h5ai/stale-0.30.0"],
                    input=legacy_conf, text=True, check=True, timeout=60)
     start()
     docker("exec", name, "nginx", "-t")
-    assert b"?appearance=css" not in request()[1], "Default light unexpectedly loaded a theme"
-    select_appearance("light", "dark")
-    dark_css = appearance_link()
-    status, headers, dark_body = asset_request(dark_css)
-    assert status == 200 and b"--h5ai-canvas:" in dark_body, (status, dark_body)
-    assert_asset(dark_css, "text/css; charset=utf-8", dark_body)
-    dark_icon = api({"action": "get", "appearance": True})["appearance"]["types"]["file"]
-    status, headers, dark_body = asset_request(dark_icon)
-    assert status == 200 and b"<svg" in dark_body, (status, dark_body)
-    assert_asset(dark_icon, "image/svg+xml", dark_body)
+    assert_page_appearance("light")
+    select_appearance(None, "dark")
+    dark_css = INDEX + "?appearance=dark"
+    assert_page_appearance("dark", stylesheet=dark_css)
+    status, _, dark_colors = asset_request(dark_css)
+    assert status == 200 and b"--h5ai-canvas:" in dark_colors, (status, dark_colors)
+    get_appearance = {"action": "get", "appearance": True}
+    bundled = api(get_appearance)["appearance"]
+    dark_icon = dark_css + "&icon=type%3Afile"
+    assert bundled["types"]["file"] == dark_icon, bundled
+    status, _, dark_svg = asset_request(dark_icon)
+    assert status == 200 and b"<svg" in dark_svg, (status, dark_svg)
 
     manifest = '{"format":1,"colorScheme":"dark","colors":{"canvas":"#123456"}}'
     icon = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1v1z"/></svg>'
@@ -301,13 +329,81 @@ try:
         subprocess.run(["docker", "exec", "-i", name, "sh", "-c", 'cat > "$1"', "sh", path],
                        input=value, text=True, check=True, timeout=30)
     select_appearance("dark", "smoke")
-    custom_css = appearance_link()
+    custom_css = INDEX + "?appearance=smoke"
+    assert_page_appearance("smoke", stylesheet=custom_css)
     css = b":root{color-scheme:dark;--h5ai-canvas:#123456;}\n"
-    custom_icon = api({"action": "get", "appearance": True})["appearance"]["types"]["file"]
+    custom_icon = custom_css + "&icon=type%3Afile"
+    configured = api(get_appearance)["appearance"]
+    assert configured["types"] == {"file": custom_icon} and configured["ui"] == {}, configured
     assert_asset(custom_css, "text/css; charset=utf-8", css)
     assert_asset(custom_icon, "image/svg+xml", icon.encode())
     saved_nginx = docker("exec", name, "sha256sum", "/config/nginx/h5ai.conf")
     saved_themes = docker("exec", name, "sha256sum", "/config/themes/smoke/theme.json", "/config/themes/smoke/icons/file.svg")
+    saved_options = docker("exec", name, "sha256sum", OPTIONS)
+
+    docker("exec", name, "sh", "-c", "cd /config/themes && mkdir -p 0/icons default broken blocked h5ai-reserved"
+           " && printf '%s' '{\"format\":1,\"colorScheme\":\"light\"}' > 0/theme.json"
+           " && cp smoke/icons/file.svg 0/icons/file.svg"
+           " && cp 0/theme.json default/theme.json && cp 0/theme.json blocked/theme.json"
+           " && cp 0/theme.json h5ai-reserved/theme.json"
+           " && printf '%s' '{\"format\":1,\"colorScheme\":\"light\",\"colors\":{\"canvas\":\"bad\"}}' > broken/theme.json"
+           " && ln -s smoke linked && ln -s file.svg smoke/icons/folder.svg"
+           " && ln -s missing /config/h5ai/_h5ai/private/themes/bundled/blocked"
+           " && touch /h5ai/sample.txt")
+    appearance_log = r"(?:invalid appearance|missing or invalid appearance|ignored unknown appearance)[^\n]*"
+    diagnostics_before = re.findall(appearance_log, docker("exec", name, "cat", "/logs/php/error.log"))
+    cookie_key = "h5ai-appearance-" + hashlib.sha256(b"/").hexdigest()
+    assert configured["cookieName"] == cookie_key, configured
+    dark_cookie = {"Cookie": f"{cookie_key}=dark"}
+    light_cookie = {"Cookie": f"{cookie_key}=light"}
+    assert_page_appearance("light", 1, headers=light_cookie)
+    info = assert_page_appearance("dark", 1, path=INDEX, headers=dark_cookie, stylesheet=dark_css)
+    assert b'data-module="info"' in info, info[:300]
+    fallback = assert_page_appearance("dark", 1, headers={**dark_cookie, "User-Agent": "curl"}, stylesheet=dark_css)
+    assert html.escape(dark_icon).encode() in fallback and b'data-module="index"' not in fallback, fallback[:4000]
+    for value in ("=", "=gone", "=BAD", "[id]=dark"):
+        assert_page_appearance("smoke", headers={"Cookie": cookie_key + value}, stylesheet=custom_css)
+    assert_page_appearance("default", 1, headers={"Cookie": f"{cookie_key}=default"},
+                           stylesheet=INDEX + "?appearance=default")
+    zero_css = INDEX + "?appearance=0"
+    assert_page_appearance("0", 1, headers={"Cookie": f"{cookie_key}=0"}, stylesheet=zero_css)
+    assert_page_appearance("smoke", path="/?appearance=dark", stylesheet=custom_css)
+
+    override = api(get_appearance, headers=dark_cookie)["appearance"]
+    assert override["choices"] == ["light", "dark", "0", "default", "smoke"], override
+    assert override["types"]["file"] == dark_icon and override["ui"] == bundled["ui"] and override["ui"], override
+    pin = api({**get_appearance, "appearanceId": "0"}, headers=dark_cookie)["appearance"]
+    assert pin["types"] == {"file": zero_css + "&icon=type%3Afile"} and pin["ui"] == {}, pin
+    for invalid in (None, [], 0, "", "gone", "NO_*@+#?!_DEFAULT"):
+        result = api({**get_appearance, "appearanceId": invalid, "setup": True}, headers=dark_cookie)
+        assert result["setup"]["ROOT_HREF"] == "/", result
+        assert result["appearance"] == {**override, "types": {}, "ui": {}}, (invalid, result)
+    assert_asset(dark_css, "text/css; charset=utf-8", dark_colors, headers=light_cookie)
+    assert_asset(dark_icon, "image/svg+xml", dark_svg, headers=light_cookie)
+    assert_asset(zero_css, "text/css; charset=utf-8", b":root{color-scheme:light;}\n")
+    for query in ("icon=type%3Afile", "appearance=", "appearance[]=dark", "appearance=gone", "appearance=light",
+                  "appearance=blocked", "appearance=dark&icon[]=type%3Afile", "appearance=dark&icon=type%3Aunknown",
+                  "appearance=smoke&icon=type%3Afolder"):
+        status, response_headers, _ = asset_request(INDEX + "?" + query, headers=dark_cookie)
+        assert status == 404 and response_headers.get("X-Content-Type-Options") == "nosniff", (query, status, response_headers)
+        assert response_headers.get("Cache-Control") == "private, no-store" and "Set-Cookie" not in response_headers, response_headers
+    prefix = "/share/team"
+    prefix_key = "h5ai-appearance-" + hashlib.sha256((prefix + "/").encode()).hexdigest()
+    forwarded = {"X-Forwarded-Prefix": prefix}
+    assert_page_appearance("smoke", headers={**forwarded, **dark_cookie}, stylesheet=prefix + custom_css)
+    assert_page_appearance("dark", 1, headers={**forwarded, "Cookie": f"{prefix_key}=dark"},
+                           stylesheet=prefix + dark_css)
+    prefixed = api({**get_appearance, "appearanceId": "dark"}, headers=forwarded)["appearance"]
+    assert prefixed["cookieName"] == prefix_key and prefixed["types"]["file"] == prefix + dark_icon, prefixed
+
+    diagnostics_after = re.findall(appearance_log, docker("exec", name, "cat", "/logs/php/error.log"))
+    assert diagnostics_after == diagnostics_before, (diagnostics_before, diagnostics_after)
+    assert docker("exec", name, "sha256sum", OPTIONS) == saved_options
+    assert docker("exec", name, "sha256sum", "/config/themes/smoke/theme.json", "/config/themes/smoke/icons/file.svg") == saved_themes
+    select_appearance("smoke", "broken")
+    assert_page_appearance("light")
+    assert "invalid appearance color" in docker("exec", name, "cat", "/logs/php/error.log")
+    select_appearance("broken", "smoke")
     assert request("/_h5ai/private/conf/options.json")[0] == 403, "Private h5ai files are served"
     assert docker("exec", name, "sh", "-c", "ls /config/*_h5ai.conf.bak"), "Saved Nginx configuration was not backed up"
     docker("exec", name, "test", "!", "-e", "/config/h5ai/_h5ai/stale-0.30.0")
@@ -459,7 +555,7 @@ try:
         docker("exec", name, "mv", "/usr/bin/zip.off", "/usr/bin/zip")
     assert disposition is None and json.loads(body)["err"] == "ERR_FAILED", ("Failed shell-zip", disposition, body[:200])
 
-    options = "/config/h5ai/_h5ai/private/conf/options.json"
+    options = OPTIONS
     docker("exec", name, "sh", "-c", "printf '\\n// smoke: preserve custom config\\n' >> " + options)
     before = docker("exec", name, "sha256sum", options)
     docker("rm", "-f", name)
@@ -538,7 +634,9 @@ try:
 
     assert request()[0] == 401 and request("/sample.txt")[0] == 401
     assert request("/sample.txt", auth=True) == (200, b"h5ai smoke\n")
+    anonymous_appearance = api(get_appearance, auth=True)["appearance"]
     assert api({"action": "login", "pass": ""}, auth=True)["asAdmin"]
+    assert api(get_appearance, auth=True)["appearance"] == anonymous_appearance
     setup = api({"action": "get", "setup": True, "refresh": True}, auth=True)["setup"]
     assert setup["AS_ADMIN"] and setup["PHP_VERSION"] == cli, ("Persisted login session", setup)
     assert docker("exec", name, "sha256sum", options) == before
