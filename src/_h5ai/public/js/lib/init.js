@@ -11,6 +11,7 @@ const query = {
 
 if (name === 'index') {
     query.theme = true;
+    query.appearance = true;
     query.langs = true;
 } else if (name === 'info') {
     query.refresh = true;

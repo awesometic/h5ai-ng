@@ -5,6 +5,17 @@ class Bootstrap {
 
     public static function run() {
         spl_autoload_register(['Bootstrap', 'autoload']);
+        if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
+                && (isset($_GET['appearance']) || isset($_GET['icon']))) {
+            $setup = new Setup(paths_only: true);
+            if ($setup->get('REQUEST_HREF') === $setup->get('INDEX_HREF')) {
+                $store = [];
+                $context = new Context(new Session($store), new Request([], ''), $setup);
+                (new Appearance($context))->serve($_GET['appearance'] ?? null, $_GET['icon'] ?? null);
+                return;
+            }
+        }
+
         putenv('LANG=en_US.UTF-8');
         setlocale(LC_CTYPE, 'en_US.UTF-8');
         date_default_timezone_set(@date_default_timezone_get());
@@ -17,16 +28,20 @@ class Bootstrap {
 
         if ($context->is_api_request()) {
             (new Api($context))->apply();
-        } elseif ($context->is_info_request()) {
-            $public_href = $setup->get('PUBLIC_HREF');
-            $x_head_tags = $context->get_x_head_html();
+            return;
+        }
+
+        $appearance = new Appearance($context);
+        $appearance_href = $appearance->get_styles_href();
+        $appearance_scheme = $appearance->get_color_scheme();
+        $public_href = $setup->get('PUBLIC_HREF');
+        $x_head_tags = $context->get_x_head_html();
+        if ($context->is_info_request()) {
             $fallback_mode = false;
             require __DIR__ . '/pages/info.php';
         } else {
-            $public_href = $setup->get('PUBLIC_HREF');
-            $x_head_tags = $context->get_x_head_html();
             $fallback_mode = $context->is_fallback_mode();
-            $fallback_html = (new Fallback($context))->get_html();
+            $fallback_html = (new Fallback($context, $appearance))->get_html();
             require __DIR__ . '/pages/index.php';
         }
     }

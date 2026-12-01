@@ -29,6 +29,7 @@
     /*
     General view options.
 
+    - appearance: string, a theme package ID such as "dark", defaults to "light"
     - binaryPrefix: boolean, set to true uses 1024B=1KiB when formatting file sizes (see http://en.wikipedia.org/wiki/Binary_prefix)
     - disableSidebar: boolean, hides sidebar and toggle button
     - fallbackMode: boolean, serve fallback mode
@@ -57,6 +58,7 @@
     - unmanagedInNewWindow: boolean, open unmanaged links in new window/tab
     */
     "view": {
+        "appearance": "light",
         "binaryPrefix": false,
         "disableSidebar": false,
         "fallbackMode": false,

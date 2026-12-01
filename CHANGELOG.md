@@ -1,6 +1,12 @@
 # Changelog
 
 
+## Unreleased
+
+* add themes: set `view.appearance` in `options.json` to `dark` for the bundled dark theme, or to the name of your own theme with colors and icons (Docker: in `/config/themes`); the default is `light`, which an `options.json` without the setting also gets
+* add a [theme guide](https://github.com/awesometic/h5ai-ng/blob/main/src/_h5ai/private/themes/README.md) on using, making and checking themes
+
+
 ## v0.31.4 - *2026-11-20*
 
 * Docker: The Alpine 3.24 image now requires PHP 8.5.13 or later and includes the [PHP 8.5.13 security fixes](https://www.php.net/ChangeLog-8.php#8.5.13), among them CVE-2026-115560 and CVE-2026-126714.

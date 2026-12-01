@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise a built image through Nginx/FPM using disposable Docker volumes."""
 import base64
+import html
 import http.cookiejar
 import io
 import json
@@ -40,7 +41,7 @@ if len(sys.argv) != 3:
 image, platform = sys.argv[1:]
 MIN_PHP_VERSION_ID = 80513
 name = "h5ai-smoke-" + uuid.uuid4().hex[:10]
-volumes = [name + "-config", name + "-files", name + "-logs"]
+volumes = [name + "-config", name + "-files", name + "-logs", name + "-themes"]
 opener = urllib.request.build_opener(
     urllib.request.ProxyHandler({}),
     urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
@@ -59,6 +60,46 @@ def request(path="/", data=None, auth=False, headers=None):
             return response.status, response.read()
     except urllib.error.HTTPError as error:
         return error.code, error.read()
+
+
+def asset_request(path, method="GET", auth=False):
+    headers = {"User-Agent": "h5ai-smoke"}
+    if auth:
+        headers["Authorization"] = "Basic " + base64.b64encode(b"smoke:test-password").decode()
+    req = urllib.request.Request(url + path, headers=headers, method=method)
+    try:
+        response = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=20)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        return response.status, response.headers, response.read()
+
+
+def appearance_link(auth=False):
+    status, body = request(auth=auth)
+    assert status == 200, status
+    matches = re.findall(rb'href="([^"]*\?appearance=css[^"]*)"', body)
+    assert len(matches) == 1, matches
+    return html.unescape(matches[0].decode())
+
+
+def assert_asset(path, content_type, expected, auth=False):
+    assert path.startswith("/_h5ai/public/index.php?"), path
+    for method in ("GET", "HEAD"):
+        status, headers, body = asset_request(path, method, auth)
+        assert status == 200 and headers.get("Content-Type") == content_type, (path, method, status, headers)
+        assert headers.get("Cache-Control") == "private, no-store", headers
+        assert headers.get("X-Content-Type-Options") == "nosniff" and "Set-Cookie" not in headers, headers
+        assert int(headers["Content-Length"]) == len(expected), headers
+        assert body == (expected if method == "GET" else b""), (path, method, body)
+        if content_type == "image/svg+xml":
+            assert headers.get("Content-Security-Policy") == "default-src 'none'; style-src 'unsafe-inline'; sandbox", headers
+
+
+def select_appearance(old, new):
+    options = "/config/h5ai/_h5ai/private/conf/options.json"
+    docker("exec", name, "sed", "-i", f's/"appearance": "{old}"/"appearance": "{new}"/', options)
+    assert f'"appearance": "{new}"' in docker("exec", name, "cat", options)
 
 
 def api(data, auth=False):
@@ -185,7 +226,7 @@ def assert_logs_read_only_as_service_user():
     ]), "abc")
 
 
-def start(auth=False, timezone="Asia/Seoul", rotate_interval=None):
+def start(auth=False, timezone="Asia/Seoul", rotate_interval=None, mounted_themes=False):
     command = ["run", "-d", "--platform", platform, "--name", name,
            "-p", "127.0.0.1::80", "-v", volumes[0] + ":/config",
            "-v", volumes[1] + ":/h5ai", "-v", volumes[2] + ":/logs",
@@ -194,6 +235,8 @@ def start(auth=False, timezone="Asia/Seoul", rotate_interval=None):
            "-e", "HTPASSWD_USER=smoke", "-e", "HTPASSWD_PW=test-password"]
     if rotate_interval is not None:
         command.extend(["-e", "LOG_ROTATE_INTERVAL_DAYS=" + str(rotate_interval)])
+    if mounted_themes:
+        command.extend(["-v", volumes[3] + ":/config/themes"])
     docker(*command, image)
     wait_ready(auth)
 
@@ -239,6 +282,32 @@ try:
                    input=legacy_conf, text=True, check=True, timeout=60)
     start()
     docker("exec", name, "nginx", "-t")
+    assert b"?appearance=css" not in request()[1], "Default light unexpectedly loaded a theme"
+    select_appearance("light", "dark")
+    dark_css = appearance_link()
+    status, headers, dark_body = asset_request(dark_css)
+    assert status == 200 and b"--h5ai-canvas:" in dark_body, (status, dark_body)
+    assert_asset(dark_css, "text/css; charset=utf-8", dark_body)
+    dark_icon = api({"action": "get", "appearance": True})["appearance"]["types"]["file"]
+    status, headers, dark_body = asset_request(dark_icon)
+    assert status == 200 and b"<svg" in dark_body, (status, dark_body)
+    assert_asset(dark_icon, "image/svg+xml", dark_body)
+
+    manifest = '{"format":1,"colorScheme":"dark","colors":{"canvas":"#123456"}}'
+    icon = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1v1z"/></svg>'
+    docker("exec", name, "mkdir", "-p", "/config/themes/smoke/icons")
+    for path, value in (("/config/themes/smoke/theme.json", manifest),
+                        ("/config/themes/smoke/icons/file.svg", icon)):
+        subprocess.run(["docker", "exec", "-i", name, "sh", "-c", 'cat > "$1"', "sh", path],
+                       input=value, text=True, check=True, timeout=30)
+    select_appearance("dark", "smoke")
+    custom_css = appearance_link()
+    css = b":root{color-scheme:dark;--h5ai-canvas:#123456;}\n"
+    custom_icon = api({"action": "get", "appearance": True})["appearance"]["types"]["file"]
+    assert_asset(custom_css, "text/css; charset=utf-8", css)
+    assert_asset(custom_icon, "image/svg+xml", icon.encode())
+    saved_nginx = docker("exec", name, "sha256sum", "/config/nginx/h5ai.conf")
+    saved_themes = docker("exec", name, "sha256sum", "/config/themes/smoke/theme.json", "/config/themes/smoke/icons/file.svg")
     assert request("/_h5ai/private/conf/options.json")[0] == 403, "Private h5ai files are served"
     assert docker("exec", name, "sh", "-c", "ls /config/*_h5ai.conf.bak"), "Saved Nginx configuration was not backed up"
     docker("exec", name, "test", "!", "-e", "/config/h5ai/_h5ai/stale-0.30.0")
@@ -395,6 +464,13 @@ try:
     before = docker("exec", name, "sha256sum", options)
     docker("rm", "-f", name)
     start(auth=True, timezone="UTC", rotate_interval=7)
+    assert docker("exec", name, "sha256sum", "/config/themes/smoke/theme.json", "/config/themes/smoke/icons/file.svg") == saved_themes
+    for path, content_type, data in ((custom_css, "text/css; charset=utf-8", css),
+                                     (custom_icon, "image/svg+xml", icon.encode())):
+        for method in ("GET", "HEAD"):
+            assert asset_request(path, method)[0] == 401, (path, method)
+        assert_asset(path, content_type, data, auth=True)
+    assert request("/_h5ai/private/conf/options.json", auth=True)[0] == 403
     assert_logs_read_only_as_service_user()
     wait_for_logs(active_markers)
     for stream, marker in log_markers.items():
@@ -473,6 +549,9 @@ try:
     docker("rm", "-f", name)
     start()
     assert request("/sample.txt") == (200, b"h5ai smoke\n")
+    assert docker("exec", name, "sha256sum", "/config/nginx/h5ai.conf") == saved_nginx
+    assert appearance_link() == custom_css
+    assert_asset(custom_icon, "image/svg+xml", icon.encode())
 
     conf_file, app_dir = "/config/nginx/h5ai.conf", "/config/h5ai/_h5ai"
     restored = f"test -f {conf_file} && test ! -L {conf_file} && test -d {app_dir} && test ! -L {app_dir}"
@@ -491,6 +570,40 @@ try:
     start()
     docker("exec", name, "sh", "-c", restored)
     assert request("/_h5ai/private/conf/options.json")[0] == 403, "Private h5ai files are served"
+
+    # An invalid theme root must stop an upgrade before the old application is removed.
+    docker("exec", name, "sh", "-c", "sed -i '1s/v[0-9][^ ]*/v0.0.1/' /config/h5ai/_h5ai/public/js/scripts.js"
+           " && printf keep > /config/h5ai/_h5ai/upgrade-marker")
+    docker("rm", "-f", name)
+    def config_command(command):
+        return docker("run", "--rm", "--platform", platform, "-v", volumes[0] + ":/config",
+                      "--entrypoint", "sh", image, "-c", command)
+
+    app_checksum = "cd /config/h5ai/_h5ai && find . -type f -exec sha256sum {} + | sort | sha256sum"
+    before_app = config_command(app_checksum)
+    for root in ("touch /config/themes", "ln -s /config/h5ai/_h5ai /config/themes"):
+        config_command("rm -rf /config/themes && " + root)
+        invalid = name + "-invalid"
+        docker("run", "-d", "--name", invalid, "--platform", platform,
+               "-v", volumes[0] + ":/config", "-v", volumes[1] + ":/h5ai",
+               "-v", volumes[2] + ":/logs", image)
+        try:
+            exit_code = docker("wait", invalid, timeout=20)
+            output = docker("logs", invalid, merge_stderr=True)
+            assert exit_code != "0" and "ERROR: /config/themes" in output, (exit_code, output)
+        finally:
+            best_effort_docker("rm", "-f", invalid, quiet=True)
+        assert config_command(app_checksum) == before_app, "Invalid theme root changed the old application"
+    config_command("rm /config/themes && mkdir /config/themes")
+    start()
+    docker("exec", name, "test", "!", "-e", "/config/h5ai/_h5ai/upgrade-marker")
+    docker("rm", "-f", name)
+    start(mounted_themes=True)
+    docker("exec", name, "mkdir", "-p", "/config/themes/smoke")
+    subprocess.run(["docker", "exec", "-i", name, "sh", "-c", "cat > /config/themes/smoke/theme.json"],
+                   input=manifest, text=True, check=True, timeout=30)
+    select_appearance("light", "smoke")
+    assert_asset(appearance_link(), "text/css; charset=utf-8", css)
     print(json.dumps({"image": image, "platform": platform, "php": cli,
                       "jit": runtime["opcache"].get("jit"), "result": "PASS"}))
 except BaseException:

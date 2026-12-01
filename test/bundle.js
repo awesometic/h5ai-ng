@@ -8,6 +8,7 @@ const {JSDOM, VirtualConsole} = require('jsdom');
 
 const H5AI = join(__dirname, '../build/_h5ai');
 const read_conf = name => vm.runInNewContext(`(${fs.readFileSync(join(H5AI, 'private/conf', name), 'utf8')})`);
+const modeIcon = '/_h5ai/public/index.php?icon=ui%3Aview-icons';
 
 const responses = {
     setup: {
@@ -50,7 +51,11 @@ const {window} = new JSDOM(html, {
                 const query = JSON.parse(body);
                 requests.push(query);
                 this.readyState = 4;
-                this.responseText = JSON.stringify(query.setup ? responses.setup : query.custom ? responses.custom : responses.items);
+                const response = query.setup ? responses.setup : query.custom ? responses.custom : responses.items;
+                this.responseText = JSON.stringify(query.appearance ? {
+                    ...response,
+                    appearance: {types: {}, ui: {'view-icons': modeIcon}}
+                } : response);
                 setTimeout(() => this.onreadystatechange(), 0);
             }
         };
@@ -68,6 +73,8 @@ setTimeout(() => {
     assert.deepStrictEqual(errors, [], 'bundle raised errors');
     assert.ok(requests.length && requests[0].setup, 'bundle did not request its setup');
     assert.ok(window.document.querySelector('#view'), 'bundle did not render #view');
+    assert.strictEqual(window.document.querySelector('#viewmode-icons img').getAttribute('src'), modeIcon,
+        'bundle did not request and apply the package icon to the view-mode button');
     assert.ok(window.document.querySelector('#content-header h1'), 'bundle did not render the markdown header');
     console.log('bundle boots');
     window.close();

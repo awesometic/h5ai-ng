@@ -31,7 +31,8 @@
         }
 
         &.active {
-            background: rgba(0,0,0,0.03);
+            // the black inset shadow does not read on a dark panel, the fill carries the state there
+            background: var(--h5ai-hairline-strong, rgba(0,0,0,0.03));
             box-shadow: inset 0 0 4px 0 rgba(0,0,0,0.4);
         }
 

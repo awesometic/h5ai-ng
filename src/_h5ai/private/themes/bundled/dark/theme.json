@@ -1,0 +1,24 @@
+{
+    "format": 1,
+    "colorScheme": "dark",
+    "colors": {
+        "canvas": "#121212",
+        "panel": "#1e1e1e",
+        "text": "#ffffffde",
+        "textSecondary": "#ffffff99",
+        "textDisabled": "#ffffff7a",
+        "accent": "#64a8f0",
+        "accentFill": "#176fcb",
+        "onAccent": "#ffffff",
+        "linkHover": "#ffffff",
+        "hoverWash": "#ffffff0d",
+        "hairline": "#ffffff14",
+        "rule": "#ffffff1a",
+        "hairlineStrong": "#ffffff59",
+        "rangeTrack": "#424242",
+        "rangeThumb": "#bdbdbd",
+        "ok": "#4caf50",
+        "error": "#f44336",
+        "code": "#81c784"
+    }
+}

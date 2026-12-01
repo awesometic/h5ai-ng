@@ -64,6 +64,10 @@ class Api {
             $response['theme'] = $theme->get_icons();
         }
 
+        if ($this->request->query_boolean('appearance', false)) {
+            $response['appearance'] = (new Appearance($this->context))->get_icons();
+        }
+
         if ($this->request->query('items', false)) {
             $href = $this->request->query('items.href');
             $what = $this->request->query_numeric('items.what');

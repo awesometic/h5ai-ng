@@ -4,16 +4,18 @@ class Setup {
     private $store;
     private $refresh;
 
-    public function __construct($refresh = false) {
+    public function __construct($refresh = false, $paths_only = false) {
         $this->store = [];
         $this->refresh = $refresh;
 
         $this->add_globals_and_envs();
-        $this->add_php_checks();
         $this->add_app_metadata();
         $this->add_server_metadata_and_check();
         $this->add_paths();
-        $this->add_sys_cmd_checks();
+        if (!$paths_only) {
+            $this->add_php_checks();
+            $this->add_sys_cmd_checks();
+        }
     }
 
     private function set($key, $value) {
@@ -54,7 +56,7 @@ class Setup {
         $this->set('REQUEST_HREF', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
         $this->set('SCRIPT_NAME', $_SERVER['SCRIPT_NAME']);
         $this->set('SERVER_SOFTWARE', $_SERVER['SERVER_SOFTWARE']);
-        $this->set('HTTP_USER_AGENT', $_SERVER['HTTP_USER_AGENT']);
+        $this->set('HTTP_USER_AGENT', $_SERVER['HTTP_USER_AGENT'] ?? '');
     }
 
     private function add_php_checks() {
@@ -111,6 +113,10 @@ class Setup {
 
         $this->set('PRIVATE_PATH', Util::normalize_path($this->get('H5AI_PATH') . '/private', false));
         $this->set('CONF_PATH', Util::normalize_path($this->get('PRIVATE_PATH') . '/conf', false));
+        $this->set('THEMES_BUNDLED_PATH', $this->get('PRIVATE_PATH') . '/themes/bundled');
+        $custom_themes = getenv('H5AI_THEMES_PATH');
+        $this->set('THEMES_CUSTOM_PATH', $custom_themes !== false && $custom_themes !== ''
+            ? $custom_themes : $this->get('PRIVATE_PATH') . '/themes/custom');
         $this->set('CACHE_PRV_PATH', Util::normalize_path($this->get('PRIVATE_PATH') . '/cache', false));
         $this->set('HAS_WRITABLE_CACHE_PRV', @is_writable($this->get('CACHE_PRV_PATH')));
     }

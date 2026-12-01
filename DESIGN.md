@@ -146,7 +146,8 @@ It reads as the Material-2014 era it descends from: flat at rest, 13px type, 48p
 
 Density is compact by default and adjustable by the visitor.
 Three views (details, grid, icons) share one palette and one hover grammar, and a size slider changes only the icon and row scale.
-The interface has no light and dark pair; it is one light surface.
+The default appearance is one light surface.
+The operator can choose a theme package, the bundled `dark` or their own, which recolors the same roles (see Themes); there is no visitor toggle and the system setting is not read.
 
 The visual anti-references are file-manager chrome that implies write actions (the product is read-only) and marketing-style heroes, gradients, or decorative color.
 
@@ -204,6 +205,32 @@ It carries every text, every fill that holds white text, and every glyph that mu
 **The Visible Focus Rule.** Keyboard focus shows a 2px solid ring (`:focus-visible`), Link Sky Deep on light surfaces and white on the viewer bar and on selected rows.
 Mouse clicks do not show it.
 Nothing removes an outline without putting a visible focus style in its place.
+
+## Themes
+
+Source: `src/_h5ai/private/themes/` (the package format and the role table are in its `README.md`) and `lib/colors.less`.
+
+A theme package is a `theme.json` with a color scheme and any of 18 color roles, plus optional file and interface icons.
+`view.appearance` in `options.json` selects one; the server adds its colors as a second style sheet after `styles.css` and before the operator's `resources.styles`.
+The names above (Paper White, Ink and the rest) are the light values of those roles.
+Each themable declaration reads `var(--h5ai-<role>, <light value>)`, and no style sheet defines a `--h5ai-*` variable, so without a theme the light appearance is the one recorded here.
+The surfaces a browser without JavaScript or below the build target shows (`lib/view/root.less`, `lib/view/fallback.less`, `lib/misc.less`) declare the light value first and the `var()` form after it.
+A role a package leaves out keeps its light value, whatever its color scheme says.
+A site with a theme differs in two places beyond color: the context menu takes the panel color instead of white, and a pressed sidebar button takes the strong hairline as its fill, because a black shadow does not read on a dark panel.
+A package with a dark color scheme, bundled or authored, changes two controls more: the filter and search placeholders take `textSecondary` at full opacity instead of the browser's grey, and the tree indicator of a folder with unknown children fades to 0.5 instead of 0.3.
+The server puts the scheme of a valid package on `<html data-color-scheme>`, and these rules match `dark` only.
+The preview bar, scrim, shadows, text-preview links, checkerboard, native text selection and QR code are the same in every theme, and a printed page always uses the light browser scheme.
+
+### Bundled `dark`
+The values are in `themes/bundled/dark/theme.json`: a #121212 page and #1e1e1e panel, white-based text, #64a8f0 for links, hover text and focus, and Link Sky Deep (#176fcb) still as the selection and button fill under white text.
+It stays one voice: no second hue is added.
+Its icons are #cccccc copies of the default file icons and the grey interface icons; RPM, Rust and Markdown files get the plain archive and text glyphs, because the comity versions reach only 1.1:1 to 2.9:1 on dark surfaces.
+
+Measured in headless Chromium on a stubbed server: text 14.22:1 on the page and 12.84:1 on the panel, secondary text 7.18:1 (6.77:1 on the panel), hover text 6.67:1, white on the selection fill 5.03:1 and that fill 3.72:1 against the page, focus ring 7.49:1 (5.03:1 on a selected row), package icons on a selected row 3.13:1, pressed sidebar button 3.21:1 against the panel with its icon at 3.23:1, drag rectangle border 3.21:1, touch selection box 7.18:1, pending filter text 4.53:1, admin results 6.74:1 and 5.09:1.
+Measured in headless Chromium on nginx and PHP-FPM: the filter and search placeholder 6.77:1, 6.21:1 on the hovered field, and the unknown-children tree indicator 3.73:1.
+These figures hold for the bundled package only; the server checks no package for contrast.
+State does not rest on hue alone: selected items show the check badge, pressed buttons a lighter fill with `aria-pressed`, and keyboard focus an outline.
+Shortfalls are listed under Open Items.
 
 ## Typography
 
@@ -276,6 +303,7 @@ A print stylesheet clears all backgrounds and shadows, forces black text, and hi
 
 ### No-JavaScript fallback
 `html.no-js` and `html.no-browser` turn the root into a normal scrolling page and show a plain table list, at most 960px wide, with 20px PNG icons from `src/_h5ai/public/images/fallback/` and a hint bar above it (`lib/view/fallback.less`).
+A theme's `folder`, `file` and `folder-parent` icons replace those images.
 The table fills the page width and the name column takes what the date and size columns leave, ellipsized when it is too long; at 480px and below the date column is dropped, as in the details view, so the size stays visible at 390px without sideways scrolling.
 Header cells use Ink Secondary.
 `src/_h5ai/public/js/pre.js` decides which browsers get it and must stay in step with the build target.
@@ -332,6 +360,7 @@ Its name and tooltip come from the l10n key in its `l10n_lb-<key>` class (`filte
 The ring is inset 2px, because the bar clips overflow.
 The expanding tools report `aria-expanded`.
 While its input has focus, a 2px Link Sky Deep underline marks the field; text fields match `:focus-visible` for mouse and keyboard alike, so the underline stands in for the ring.
+The filter and search placeholder is the browser's own grey, except under a dark color scheme (see Themes).
 
 ### Breadcrumb
 16px type on a 48px line, with 8px label padding and a 24px chevron separator between crumbs; the active crumb is bold and links turn Link Sky Deep on hover.
@@ -371,7 +400,7 @@ The size control is a range input with a 6px pill track (Slider Track) and a 16p
 
 ### Folder tree
 A 250px-max column with 32px padding (16px on the left) and body-size rows with 3px vertical padding, roughly 24px tall.
-A 20px indicator rotates 90 degrees when open, fades to 0.3 while the folder's children are unknown, and disappears when there are none; its hit area is 24px wide (2px of padding offset by a negative margin, so the layout does not move) and 26px tall.
+A 20px indicator rotates 90 degrees when open, fades to 0.3 (0.5 under a dark color scheme) while the folder's children are unknown, and disappears when there are none; its hit area is 24px wide (2px of padding offset by a negative margin, so the layout does not move) and 26px tall.
 Labels too long for the column end with an ellipsis.
 The active folder is bold; summaries ("more subfolders") use Ink Secondary.
 
@@ -379,7 +408,7 @@ The active folder is bold; summaries ("more subfolders") use Ink Secondary.
 A white 2px-radius panel with the Popup shadow, 200px minimum width, 8px and 16px entry padding, a bold label row, 20px icons, and a 1px separator at 8% black.
 Entry hover is Link Sky Deep text on a Hover Wash (4.70:1 over Paper White, from the token values).
 The menu is off by default: `contextmenu.enabled` is false in `js/lib/ext/contextmenu.js` and `options.json` has no key for it, so a fresh install shows no menu on right-click.
-This record comes from the source and the token values only; the menu was never rendered, so it has not been reviewed visually.
+The values come from the source; the menu was rendered once, forced on in a stubbed server during the theme work.
 
 ### Preview
 A 50% black overlay (solid Charcoal in fullscreen) with the media centered and raised, a 48px Viewer Bar along the bottom with white 24px icons at 0.7 opacity (1.0 on hover), and previous and next arrows at half opacity that become dark rounded tabs on hover.
@@ -415,6 +444,7 @@ File-type icons come from the active theme (`src/_h5ai/public/images/themes/`):
 - **default** (11 files: ar, aud, bin, file, folder, folder-page, folder-parent, img, txt, vid, x) is the monochrome #555 20px base set and the fallback for every type.
 - **comity** (15 files: ar-apk, ar-deb, ar-rpm, txt-css, txt-go, txt-html, txt-js, txt-less, txt-md, txt-php, txt-py, txt-rb, txt-rust, txt-script, x-pdf) adds colored per-format glyphs over the default set; `options.json` ships with `"theme": "comity"`.
 - A theme is a folder of `<type>.<ext>` files; a type with no match falls back to the default set (`src/_h5ai/public/js/lib/core/resource.js`).
+- A theme package (see Themes) comes first at each step: package type, icon theme type, package base type, icon theme base type, default set.
 - Theme folder names and the file layout are a compatibility surface.
   The favicon is a #555 SVG with PNG and ICO fallbacks (`src/_h5ai/public/images/favicon/`).
 
@@ -431,6 +461,7 @@ Comity icons carry their own palette (for example #fbc02d for JavaScript); those
 - **Do** use the 2px radius for new surfaces; reach for 4px or 8px only where the code already does.
 - **Do** keep hover to a 3% black wash or blue text with the shared `all 0.2s ease-in-out` transition.
 - **Do** keep every layout change working at the 700px switch and in the no-JavaScript list.
+- **Do** paint a themable surface through a role in `lib/colors.less` with the light value as the fallback, and never define a `--h5ai-*` variable in a style sheet.
 - **Do** build a new clickable element as a native control, or with `dom.btn()` and a name from an `l10n_lb-<key>` class, so it works from the keyboard.
 - **Do** keep the `<theme>/<type>.<ext>` icon layout and the `default` theme as the fallback.
 
@@ -448,14 +479,24 @@ Comity icons carry their own palette (for example #fbc02d for JavaScript); those
 These are facts the code does not settle, listed so they are not mistaken for decisions.
 None of them is changed by this document.
 
-- **Dark theme:** none exists; whether one belongs here is undecided.
+- **Dark theme shortfalls** (headless Chromium; the first three on nginx and PHP-FPM, the rest on a stubbed server unless marked computed):
+  an authored package's placeholder contrast follows its `textSecondary`;
+  a dark color scheme with no colors stays light, with 4.47:1 placeholders on a hovered field;
+  a package without its own `ui/tree-indicator` keeps the #555 arrow, which on the bundled dark colors is 1.49:1 with unknown children and 2.51:1 open;
+  a package without its own `icons/` and `ui/` keeps the #555 default file and interface icons where no icon theme replaces them: on the bundled dark colors, 2.5:1 on the page and 2.2:1 on the panel (computed);
+  `comity` icons that the package does not replace keep their colors, and most fall below 3:1 on a selected row, as they do in light;
+  printed pages show the dark package's pale icons on white;
+  row-hover shadows and the edge of the text-preview sheet barely read, so hover relies on the panel fill and blue text.
+  Not checked: Chrome and Edge 91, Safari, Firefox, real touch devices.
 - **Keyboard coverage:** the tools, sidebar controls, preview bar, and rows are keyboard-reachable with a focus ring.
   Still open: the tree indicators (mouse-only), selecting rows and drag selection, the context menu, an ARIA name for the breadcrumb and tree, and `aria-sort` on the column headers.
   `PRODUCT.md` records that no accessibility standard has been set.
 - **Contrast and size:** text and fill pairs of the list, bars, hints, selection and admin button were measured in Chromium against WCAG AA 4.5:1 and pass.
   Still below it: pending fields in Ink Disabled (1.88:1), the filter and search placeholder in the browser's own grey (4.41:1 on Panel Mist, audit measurement), and the admin test results (Pass Green on white 2.78:1 at 18px bold; Fail Red about 3.7:1, computed because no failing row was rendered).
+  In light, the tree indicator of a folder with unknown children is 1.61:1 against the 3:1 asked of a graphic.
   Tree summaries and the no-JavaScript header cells now use Ink Secondary (4.59:1), and the white check on the hover selector badge measures 3.57:1 against the 3:1 asked of a graphic.
-  Not measured: the viewer bar icons at 0.7 opacity and the text-preview link and code colors.
+  In light, text-preview links measure 3.75:1, inline code 5.01:1, and highlighted comments, names, numbers, strings and expressions 2.32:1 to 3.76:1 (the highlighter's own colors).
+  Not measured: the viewer bar icons at 0.7 opacity.
   13px body text is not checked against a size target, and `PRODUCT.md` records that no accessibility standard has been set.
 - **Touch targets:** measured in Chromium at 390px with touch emulation, every control the phone layout shows is at least 24px on both sides (tools and sidebar controls 48px, rows 44px, selector badge 24px, preview buttons 48px); the tree is hidden there.
   Above 700px the tree rows are about 27px tall and the indicator hit area 24px wide.
@@ -474,6 +515,6 @@ None of them is changed by this document.
   Left to a separate security review; this record does not change it.
 - **Other gaps from the batch 5 audit:** the language `select` has no accessible name; the four `h1` elements are the sidebar section labels and the page has no heading of its own; the "no match" hint is not announced; the selected row is not distinguishable in forced-colors mode; no `prefers-reduced-motion` rule exists and the spinner animates continuously; every item renders all three views and thumbnails carry no `loading="lazy"`.
 - **Admin login control:** `#login` and `#logout` are clickable `span` elements and not buttons, so only Enter inside the password field logs in from the keyboard.
-- **Literals outside the palette:** `#2080FF` and `#68A9FF` (text-preview links) and `#008200` (inline code) in `lib/ext/preview-txt.less`; `#f0f0f0` in `lib/view/fallback.less`; `#f8f8f8` and `#e8e8e8` (checkerboard); and several one-off black alphas (0.03, 0.08, 0.1, 0.2, 0.4).
+- **Literals outside the palette:** `#2080FF` and `#68A9FF` (text-preview links) in `lib/ext/preview-txt.less`; the light fallbacks `#008200` (inline code), `#555` and `#666` (highlighted keywords and punctuation) there and `#f0f0f0` in `lib/view/fallback.less`; `#f8f8f8` and `#e8e8e8` (checkerboard); and several one-off black alphas (0.03, 0.08, 0.1, 0.2, 0.4).
 - **Unused palette entries:** `lib/colors.less` defines `@col-grey-100`, `@col-border-stronger`, `@col-divider-black`, `@col-divider-white`, `@col-text-disabled-white`, and `@col-text-secondary-white`, which no style uses; they are left out of the tokens above.
 - **Spacing has no named scale:** the `s-` keys label recurring literal values and are not variables in the code.
