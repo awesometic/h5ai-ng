@@ -64,6 +64,18 @@ class Api {
             $response['theme'] = $theme->get_icons();
         }
 
+        if ($this->request->query_boolean('appearance', false)) {
+            header('Cache-Control: private, no-store');
+            $params = $this->request->query();
+            $appearance = array_key_exists('appearanceId', $params)
+                ? Appearance::for_id($this->context, $params['appearanceId'])
+                : Appearance::for_request($this->context);
+            $response['appearance'] = $appearance->get_icons() + [
+                'choices' => $appearance->get_choices(),
+                'cookieName' => $appearance->get_cookie_name()
+            ];
+        }
+
         if ($this->request->query('items', false)) {
             $href = $this->request->query('items.href');
             $what = $this->request->query_numeric('items.what');

@@ -35,6 +35,10 @@
 }
 
 @media print {
+    // a dark theme would otherwise keep dark native surfaces behind the forced black text
+    :root {
+        color-scheme: light !important;
+    }
     *,
     *:before,
     *:after,

@@ -12,10 +12,10 @@ const settings = Object.assign({
 }, allsettings.view);
 const settingsTpl =
         '<div id="viewmode-settings" class="block"><h1 class="l10n-view">View</h1></div>';
-const modeTpl =
-        `<div id="viewmode-[MODE]" class="button mode l10n_lb-[MODE]">
-            <img src="${resource.image('view-[MODE]')}" alt=""/>
-        </div>`;
+const modeTpl = mode =>
+    `<div id="viewmode-${mode}" class="button mode l10n_lb-${mode}">
+        <img src="${resource.image('view-' + mode)}" alt=""/>
+    </div>`;
 const sizeTpl =
         '<input id="viewmode-size" class="l10n_lb-size" type="range" min="0" max="0" value="0">';
 const toggleTpl =
@@ -46,7 +46,7 @@ const addSettings = () => {
 
     if (modes.length > 1) {
         each(modes, mode => {
-            dom(modeTpl.replace(/\[MODE\]/g, mode))
+            dom(modeTpl(mode))
                 .btn()
                 .on('click', () => {
                     view.setMode(mode);

@@ -10,9 +10,6 @@
 @col-grey-700: #616161;
 @col-grey-900: #212121;
 
-@col-text-primary-black: rgba(0,0,0,0.87);
-@col-text-secondary-black: rgba(0,0,0,0.54);
-@col-text-disabled-black: rgba(0,0,0,0.26);
 @col-divider-black: rgba(0,0,0,0.12);
 
 @col-text-primary-white: rgba(255,255,255,1.0);
@@ -20,29 +17,47 @@
 @col-text-disabled-white: rgba(255,255,255,0.3);
 @col-divider-white: rgba(255,255,255,0.12);
 
-@col-text-selected: @col-text-primary-white;
-@col-back-selected: @col-blue-deep;
+// Light values of the theme roles that the no-JavaScript list also needs:
+// browsers without custom properties read these, declared before the var() form.
+@lit-canvas: @col-white;
+@lit-panel: @col-grey-50;
+@lit-text: rgba(0,0,0,0.87);
+@lit-text-secondary: rgba(0,0,0,0.54);
+@lit-accent: @col-blue-deep;
+@lit-hairline: rgba(0,0,0,0.05);
+@lit-error: @col-red-500;
+
+// Theme roles. No stylesheet defines --h5ai-*: a theme package sets them, and
+// without one the fallback in each var() is the light appearance.
+@col-canvas: var(--h5ai-canvas, @lit-canvas);
+@col-text-secondary: var(--h5ai-text-secondary, @lit-text-secondary);
+@col-text-disabled: var(--h5ai-text-disabled, rgba(0,0,0,0.26));
+@col-accent: var(--h5ai-accent, @lit-accent);
+
+@col-text-selected: var(--h5ai-on-accent, @col-text-primary-white);
+@col-back-selected: var(--h5ai-accent-fill, @col-blue-deep);
 
 @col-text-native-selection: @col-text-primary-white;
 @col-back-native-selection: @col-pink-a200;
 
-@col-text: @col-text-primary-black;
-@col-back: @col-white;
-@col-back-paper: @col-white;
-@col-back-panel: @col-grey-50;
-@col-text-hover: @col-blue-deep;
-@col-back-hover: rgba(0,0,0,0.03);
-@col-border: rgba(0,0,0,0.05);
-@col-border-strong: rgba(0,0,0,0.15);
+@col-text: var(--h5ai-text, @lit-text);
+@col-back: @col-canvas;
+@col-back-paper: @col-canvas;
+@col-back-panel: var(--h5ai-panel, @lit-panel);
+@col-text-hover: @col-accent;
+@col-back-hover: var(--h5ai-hover-wash, rgba(0,0,0,0.03));
+@col-border: var(--h5ai-hairline, @lit-hairline);
+@col-rule: var(--h5ai-rule, rgba(0,0,0,0.07));
+@col-border-strong: var(--h5ai-hairline-strong, rgba(0,0,0,0.15));
 @col-border-stronger: rgba(0,0,0,0.3);
 
-@col-okay: @col-green-500;
-@col-error: @col-red-500;
+@col-okay: var(--h5ai-ok, @col-green-500);
+@col-error: var(--h5ai-error, @lit-error);
 
-@col-focus: @col-blue-deep;
+@col-focus: @col-accent;
 
-@col-link: @col-blue-deep;
-@col-link-hover: @col-grey-900;
+@col-link: @col-accent;
+@col-link-hover: var(--h5ai-link-hover, @col-grey-900);
 
-@col-range-back: @col-grey-300;
-@col-range-thumb: @col-grey-700;
+@col-range-back: var(--h5ai-range-track, @col-grey-300);
+@col-range-thumb: var(--h5ai-range-thumb, @col-grey-700);

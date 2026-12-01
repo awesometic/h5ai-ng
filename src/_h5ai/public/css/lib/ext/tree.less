@@ -51,6 +51,10 @@
         &.unknown > .indicator {
             opacity: 0.3;
         }
+        // 0.3 fades below 3:1 on a dark page
+        html[data-color-scheme='dark'] &.unknown > .indicator {
+            opacity: 0.5;
+        }
         &.none > .indicator {
             opacity: 0;
             cursor: inherit;
@@ -80,7 +84,7 @@
     }
 
     .summary {
-        color: @col-text-secondary-black;
+        color: @col-text-secondary;
         padding: 0 0 0 8px;
     }
 }

@@ -18,6 +18,14 @@
             color: #68A9FF;
         }
     }
+
+    // lolight's own greys for keywords and punctuation do not read on a dark sheet
+    .ll-key {
+        color: var(--h5ai-text, #555);
+    }
+    .ll-pct {
+        color: var(--h5ai-text-secondary, #666);
+    }
 }
 
 pre#pv-content-txt {
@@ -34,6 +42,6 @@ div#pv-content-txt {
     padding: 8px 24px;
 
     code {
-        color: #008200;
+        color: var(--h5ai-code, #008200);
     }
 }

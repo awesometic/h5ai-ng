@@ -25,6 +25,10 @@ printf '[Date]\ndate.timezone="%s"\n' "$TZ" > /etc/php85/conf.d/00_timezone.ini
 
 msg "Make config directories..."
 mkdir -p /config/{nginx,h5ai}
+if [ -L /config/themes ] || ! mkdir -p /config/themes || [ ! -d /config/themes ]; then
+    msg "ERROR: /config/themes must be a directory, not a symlink."
+    exit 1
+fi
 
 msg "Add dummy user for better handle permission..."
 useradd -u 911 -U -d /config -s /bin/false abc && usermod -G users abc

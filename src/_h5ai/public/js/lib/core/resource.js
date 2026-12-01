@@ -9,14 +9,22 @@ const defaultThemeHref = themesHref + 'default/';
 const defaultIcons = ['file', 'folder', 'folder-page', 'folder-parent', 'ar', 'aud', 'bin', 'img', 'txt', 'vid', 'x'];
 
 
-const image = id => uiHref + id + '.svg';
+const getHref = (icons, id) => icons && Object.prototype.hasOwnProperty.call(icons, id) ? icons[id] : undefined;
+
+const image = id => getHref(config.appearance?.ui, id) || uiHref + id + '.svg';
+
+const themedIcon = id => {
+    const appearanceHref = getHref(config.appearance?.types, id);
+    const legacyHref = getHref(config.theme, id);
+    return appearanceHref || (legacyHref ? themesHref + legacyHref : undefined);
+};
 
 const icon = id => {
     const baseId = (id || '').split('-')[0];
-    const href = config.theme[id] || config.theme[baseId];
+    const href = themedIcon(id) || themedIcon(baseId);
 
     if (href) {
-        return themesHref + href;
+        return href;
     }
 
     if (includes(defaultIcons, id)) {

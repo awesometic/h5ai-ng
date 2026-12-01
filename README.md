@@ -30,6 +30,8 @@ The [original site][h5ai] describes h5ai like this:
 * **Current PHP.** Runs on PHP 8.3 and later; the Docker image ships PHP 8.5.
 * **No third-party requests.** The fonts ship with the interface, so a page
   load stays on your server.
+* **Themes.** Choose light, dark or your own colors and icons for the site;
+  visitors can pick another in the sidebar. See [Themes](#themes).
 * **Your h5ai setup carries over.** `options.json`, URLs and the `default` and
   `comity` icon themes keep working.
 
@@ -49,7 +51,9 @@ The original h5ai has had no release since 0.30.0 in January 2021. h5ai-ng is
 its maintained fork, with releases since 0.31.0 in November 2026, and requires
 PHP 8.3 or later. `options.json`, URLs and the `default` and `comity` icon
 themes keep working. Other files you changed in `_h5ai`, such as `types.json`,
-a theme or a translation, need to be copied back when you switch to h5ai-ng.
+a translation or an icon theme in `_h5ai/public/images/themes`, need to be
+copied back when you switch to h5ai-ng. [Theme packages](#themes) in
+`/config/themes` stay when a Docker image replaces the application.
 
 ### Which Docker image should I use for h5ai?
 
@@ -93,7 +97,7 @@ thumbnails, tar and zip downloads and folder sizes. Log in to its info page
 | Volume | Contents |
 | --- | --- |
 | `/h5ai` | The files to serve. Mount it read-only (`:ro`) if you like. |
-| `/config` | `h5ai/_h5ai` (the application and its `options.json`) and `nginx/h5ai.conf`. Created on first start; a newer image replaces the application and keeps `options.json`. |
+| `/config` | `h5ai/_h5ai` (the application and its `options.json`), `nginx/h5ai.conf` and `themes` (your [themes](#themes)). Created on first start; a newer image replaces the application and keeps `options.json` and `themes`. |
 | `/logs` | Optional. Nginx and PHP logs that survive the container. |
 
 | Variable | Default | Meaning |
@@ -193,6 +197,29 @@ printf '%s' 'your password' | sha512sum    # macOS: shasum -a 512
 ~~~
 
 
+## Themes
+
+The interface is light by default, and a dark theme is built in. To make the
+dark theme the site default, set this in the `view` block of `options.json` and
+reload the page:
+
+~~~json
+"appearance": "dark"
+~~~
+
+Visitors can choose another theme under **Theme** in the sidebar: the site
+default, light, dark or any theme you installed. A cookie keeps the choice in
+that browser only; it changes nothing for other visitors or on the server.
+
+![h5ai-ng in the built-in dark theme](docs/screenshot-dark.png)
+
+A theme of your own is a folder with a `theme.json` file for the colors and,
+if you like, icons. It goes in `/config/themes/<name>/` with Docker, or in
+`_h5ai/private/themes/custom/<name>/` otherwise. The [theme guide][themes]
+lists the colors and icon names, has an example to copy and explains how to
+convert an old icon theme.
+
+
 ## Moving from docker-h5ai
 
 [docker-h5ai][docker-h5ai] users keep their volumes and variables and change
@@ -215,8 +242,10 @@ only the image name.
 Your `options.json` stays as it was, password included. Unless you changed
 those entries, it keeps the filter off and loads fonts from Google Fonts;
 compare it with the [new defaults][options] if you want those changes. Other
-files you changed in `_h5ai`, such as `types.json`, a theme or a translation,
-are replaced by the new version; copy them back from the backup of step 1.
+files you changed in `_h5ai`, such as `types.json`, a translation or an icon
+theme in `_h5ai/public/images/themes`, are replaced by the new version; copy
+them back from the backup of step 1. [Theme packages](#themes) in
+`/config/themes` are outside `_h5ai` and stay.
 
 The first start adds only that block to a saved `h5ai.conf`. To also get the
 current default, which keeps a mapped port in folder redirects and reads
@@ -290,6 +319,7 @@ which are bundled unmodified in `_h5ai/public/fonts/` together with the licence.
 [issues]: https://github.com/awesometic/h5ai-ng/issues
 [docker-h5ai]: https://github.com/awesometic/docker-h5ai
 [options]: https://github.com/awesometic/h5ai-ng/blob/main/src/_h5ai/private/conf/options.json
+[themes]: https://github.com/awesometic/h5ai-ng/blob/main/src/_h5ai/private/themes/README.md
 [node]: https://nodejs.org
 [material-design-icons]: https://github.com/google/material-design-icons
 [fontsource-ubuntu]: https://www.npmjs.com/package/@fontsource/ubuntu
