@@ -1,12 +1,12 @@
 # The build output is platform independent, so build it once on the host platform.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26.15.0-alpine3.25 AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build && node test/bundle.js
 
-FROM nginx:1.30.8-alpine3.24
+FROM nginx:1.30.9-alpine3.24
 LABEL maintainer="Deokgyu Yang <secugyu@gmail.com>" \
       description="h5ai with Nginx & PHP 8.5.13+ based on Alpine Linux 3.24."
 

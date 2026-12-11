@@ -38,7 +38,7 @@ Never install files from `src/` directly; they must be built.
   The Docker image ships PHP 8.5.
 - **Browsers**: the JS/CSS target lives in `build.js` → `TARGET` (Chrome/Edge 91, Firefox 90, Safari 15).
   `src/_h5ai/public/js/pre.js` sends older browsers to the fallback list; keep its checks in step with the target.
-- **Node**: the build runs on Node 24 (the Docker build stage uses `node:24-alpine`).
+- **Node**: the source, CI and release ZIP builds run on Node 24; the Docker build stage uses Node 26.15.0 (`node:26.15.0-alpine3.25`).
 - `build/` and `node_modules/` are never committed.
 - Server-side configuration (`H5AI_ROOT_PATH`, php-fpm, nginx) belongs to the operator.
   Never trust request data for paths; keep the existing path checks in `core/`.
