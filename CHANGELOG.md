@@ -1,6 +1,12 @@
 # Changelog
 
 
+## v0.31.6 - *2026-12-11*
+
+* Docker: Update the runtime base image to nginx 1.30.9 on Alpine 3.24, which includes the [nginx security fixes](https://nginx.org/en/CHANGES-1.30) released December 9, 2026.
+* Docker: Build the bundled application with Node.js 26.15.0 in the image's build stage; the release ZIP and builds from source stay on Node.js 24.
+
+
 ## v0.31.5 - *2026-12-01*
 
 * add themes: set `view.appearance` in `options.json` to `dark` for the bundled dark theme, or to the name of your own theme with colors and icons (Docker: in `/config/themes`); the default is `light`, which an `options.json` without the setting also gets
