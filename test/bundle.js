@@ -14,18 +14,21 @@ process.on('unhandledRejection', err => errors.push(err));
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // one page load of an installation at `root`, rendered with the theme `id`
-const boot = async ({url, root, id, override, cookie}) => {
+const boot = async ({url, root, id, override, cookie, files = [], thumbnails = {}}) => {
     const publicHref = root + '_h5ai/public/';
     const modeIcon = `${publicHref}index.php?appearance=${id}&icon=ui%3Aview-icons`;
+    const options = read_conf('options.json');
+    Object.assign(options.thumbnails, thumbnails);
     const responses = {
         setup: {
             setup: {PUBLIC_HREF: publicHref, ROOT_HREF: root, H5AI_HREF: root + '_h5ai/', HAS_SERVER: true},
-            options: read_conf('options.json'),
+            options,
             types: read_conf('types.json'),
             theme: {},
             langs: {}
         },
-        items: {items: [{href: root, time: 0, size: 0, managed: true, fetched: true}]},
+        items: {items: [{href: root, time: 0, size: 0, managed: true, fetched: true},
+            ...files.map(name => ({href: root + name, time: 0, size: 1}))]},
         // a markdown header goes through the bundled marked
         custom: {custom: {header: {content: '# Header', type: 'md'}, footer: {content: null}}}
     };
@@ -63,7 +66,10 @@ const boot = async ({url, root, id, override, cookie}) => {
                     const query = JSON.parse(body);
                     requests.push(query);
                     this.readyState = 4;
-                    const response = query.setup ? responses.setup : query.custom ? responses.custom : responses.items;
+                    let response = query.setup ? responses.setup : query.custom ? responses.custom : responses.items;
+                    if (query.thumbs) {
+                        response = {thumbs: query.thumbs.map(() => 'data:,thumb')};
+                    }
                     this.responseText = JSON.stringify(query.appearance ? {...response, appearance} : response);
                     setTimeout(() => this.onreadystatechange(), 0);
                 }
@@ -174,7 +180,24 @@ const check_preview_input = async () => {
     page.window.close();
 };
 
-check_picker().then(check_reset).then(check_preview_input).then(() => {
+// which icons of a video and an image carry the film strip
+const check_film_strip = async () => {
+    const marked = async thumbnails => {
+        const page = await boot({url: 'http://localhost/', root: '/', id: '0', override: 0, files: ['a.mp4', 'b.jpg'], thumbnails});
+        const {document} = page.window;
+        assert.strictEqual(document.querySelectorAll('#items img.thumb').length, 4, 'the thumbnails did not load');
+        const icons = Array.from(document.querySelectorAll('#items .icon.film'),
+            icon => `${icon.closest('.item').querySelector('.label').textContent} ${icon.classList[1]}`);
+        page.window.close();
+        return icons;
+    };
+
+    assert.deepStrictEqual(await marked({}), [], 'the film strip is not off by default');
+    assert.deepStrictEqual(await marked({filmStrip: true}), ['a.mp4 square', 'a.mp4 landscape'],
+        'the film strip is not on exactly the video thumbnails');
+};
+
+check_picker().then(check_reset).then(check_preview_input).then(check_film_strip).then(() => {
     assert.deepStrictEqual(errors, [], 'bundle raised errors');
     console.log('bundle boots');
 }).catch(err => {

@@ -359,6 +359,7 @@
     - size: number, size in pixel of the generated thumbnails
     - exif: boolean, use included EXIF thumbs if possible
     - chunksize: int, number of thumbs per request
+    - filmStrip: boolean, draw film perforations over video thumbnails
     */
     "thumbnails": {
         "enabled": true,
@@ -368,7 +369,8 @@
         "delay": 1,
         "size": 240,
         "exif": false,
-        "chunksize": 20
+        "chunksize": 20,
+        "filmStrip": false
     },
 
     /*

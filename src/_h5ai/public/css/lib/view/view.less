@@ -51,6 +51,32 @@
         }
     }
 
+    // film strip over a video thumbnail (thumbnails.filmStrip): white perforations on two
+    // translucent dark edges, so they show on any picture in every theme, and on the empty
+    // box beside a narrow one
+    .icon.film::after {
+        @hole: linear-gradient(fade(@col-white, 85%) 40%, transparent 40%);
+        @edge: rgba(0,0,0,0.5);
+
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        background-image:
+            @hole,
+            @hole,
+            linear-gradient(90deg, @edge 16%, transparent 16%, transparent 84%, @edge 84%);
+        background-position: top 27% left 4.35%, top 27% right 4.35%, 0 0;
+        background-repeat: repeat-y, repeat-y, no-repeat;
+        background-size: 8% 25%, 8% 25%, 100% 100%;
+    }
+
+    .square.film::after {
+        background-size: 8% 17%, 8% 17%, 100% 100%;
+    }
+
     .label {
         display: block;
         overflow: hidden;
