@@ -3,6 +3,11 @@
 <!-- End each version with an optional ### Contributors section. Verify PRs and credit each human contributor except the repository owner (awesometic) once as in v0.31.7. Omit the section if there are none. -->
 
 
+## Unreleased
+
+* thumbnails: with the new option `thumbnails.fit`, thumbnails show the whole picture instead of cropping it; it is off by default
+
+
 ## v0.31.7 - *2026-12-23*
 
 * Docker: Install nginx and PHP from Alpine 3.25 instead of building on the nginx image. The image now requires PHP 8.5.14 or later and includes the [PHP 8.5.14 security fixes](https://www.php.net/ChangeLog-8.php#8.5.14), among them CVE-2026-150690 and CVE-2026-150691. Keep existing files in `/config/nginx`. Mount extra nginx server blocks in `/etc/nginx/http.d` instead of `/etc/nginx/conf.d`.

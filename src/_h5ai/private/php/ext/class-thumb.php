@@ -56,7 +56,9 @@ class Thumb {
             return null;
         }
 
-        $name = 'thumb-' . sha1($source_path) . '-' . $width . 'x' . $height . '.jpg';
+        // a sample (height 0) keeps its shape either way
+        $fit = $height != 0 && $this->context->query_option('thumbnails.fit', false) === true;
+        $name = 'thumb-' . sha1($source_path) . '-' . $width . 'x' . $height . ($fit ? '-fit' : '') . '.jpg';
         $thumb_path = $this->thumbs_path . '/' . $name;
         $thumb_href = $this->thumbs_href . '/' . $name;
 
@@ -75,7 +77,7 @@ class Thumb {
                 $image->set_source($source_path);
             }
 
-            $image->thumb($width, $height);
+            $image->thumb($width, $height, $fit);
             $image->save_dest_jpeg($thumb_path, 80);
         }
 
@@ -189,7 +191,7 @@ class Image {
         }
     }
 
-    public function thumb($width, $height) {
+    public function thumb($width, $height, $fit = false) {
         if (is_null($this->source)) {
             return;
         }
@@ -211,7 +213,15 @@ class Image {
 
         $ratio = 1.0 * $width / $height;
 
-        if ($src_r <= $ratio) {
+        if ($fit) {
+            // the whole picture, scaled into the box; the interface centers it
+            $scale = min($width / $this->width, $height / $this->height);
+            $width = max(1, round($this->width * $scale));
+            $height = max(1, round($this->height * $scale));
+            $src_w = $this->width;
+            $src_h = $this->height;
+            $src_x = 0;
+        } elseif ($src_r <= $ratio) {
             $src_w = $this->width;
             $src_h = $src_w / $ratio;
             $src_x = 0;
