@@ -44,6 +44,7 @@ jobs:
         with:
           persist-credentials: false
       - run: find src -name '*.php' -print0 | xargs -0 -n1 php -d error_reporting=E_ALL -l
+      - run: php -d error_reporting=E_ALL test/update.php
 
   docker:
     name: Docker (${{ matrix.platform }})

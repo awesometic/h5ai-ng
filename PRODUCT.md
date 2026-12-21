@@ -41,7 +41,7 @@ It replaces the server's bare autoindex rather than becoming a file manager: no 
 - Ubuntu and Ubuntu Mono ship with the interface as woff2 files (Ubuntu Font Licence 1.0), so the default setup makes no request to a font host or any other third party.
 - Without JavaScript, or in browsers below the build target, the page falls back to a plain server-rendered list.
 - Server: PHP 8.3 or later. Browsers: Chrome/Edge 91, Firefox 90, Safari 15.
-- Read-only by design; any write capability is out of scope.
+- Read-only by design; any write capability is out of scope. The one exception leaves the served files alone: a logged-in admin can update h5ai-ng itself, when the operator turns that on.
 - Existing `options.json` files, URL structure, and icon themes (`default`, `comity`) must keep working across releases.
 - The toolbar, sidebar, preview and admin password field carry names and roles for assistive technology, but no accessibility standard has been set yet.
 

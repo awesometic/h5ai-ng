@@ -21,6 +21,20 @@ const loginTpl =
                 Change it in '_h5ai/private/conf/options.json'.
             </div>
         </div>`;
+const updateTpl =
+        `<section id="update">
+            <h2></h2>
+            <ul id="update-problems"></ul>
+            <input id="update-pass" type="password" aria-label="password to update" placeholder="password"/>
+            <ul id="update-versions"></ul>
+            <p id="update-status" role="status">Asking GitHub…</p>
+        </section>`;
+const versionTpl =
+        `<li>
+            <span class="label"></span>
+            <span class="version"></span>
+            <span class="action"></span>
+        </li>`;
 const setup = config.setup;
 
 
@@ -125,6 +139,70 @@ const reload = () => {
     global.window.location.reload();
 };
 
+const setStatus = text => dom('#update-status').text(text);
+
+const install = (channel, version) => {
+    const pass = dom('#update-pass').val();
+    if (!pass) {
+        setStatus('Enter your password to update.');
+        dom('#update-pass')[0].focus();
+        return;
+    }
+
+    const $buttons = dom('#update button').prop('disabled', true);
+    setStatus(`Installing ${version}…`);
+    server.request({action: 'update', channel, pass}).then(response => {
+        if (response.version) {
+            setStatus(`Installed ${response.version}. Reloading…`);
+            reload();
+        } else {
+            setStatus(response.msg || 'The update failed. The server log may say why.');
+            $buttons.prop('disabled', false);
+        }
+    });
+};
+
+const addVersion = (label, channel, offered, data) => {
+    const $row = dom(versionTpl).appTo('#update-versions');
+    $row.find('.label').text(label);
+    $row.find('.version').text(offered ? offered.version : channel ? 'none found' : data.installed);
+
+    if (!offered) {
+        return;
+    }
+    if (offered.version === data.installed) {
+        $row.find('.action').text('up to date');
+        return;
+    }
+    dom('<button type="button"></button>')
+        .text(offered.older ? 'install older' : 'update now')
+        .attr('aria-label', `${offered.older ? 'install' : 'update to'} ${label.toLowerCase()} ${offered.version}`)
+        .prop('disabled', data.problems.length > 0)
+        .on('click', () => install(channel, offered.version))
+        .appTo($row.find('.action'));
+};
+
+const addUpdate = () => {
+    const options = config.options.update;
+    if (!setup.AS_ADMIN || !options || !options.enabled) {
+        return;
+    }
+
+    dom(updateTpl).appTo('#content');
+    dom('#update h2').text(`Updates from ${options.repo}`);
+    server.request({action: 'versions'}).then(data => {
+        if (!data.installed) {
+            setStatus(data.msg || 'The versions could not be read.');
+            return;
+        }
+        setStatus('');
+        data.problems.forEach(problem => dom('<li></li>').text(problem).appTo('#update-problems'));
+        addVersion('Installed', null, null, data);
+        addVersion('Latest release', 'release', data.release, data);
+        addVersion('Latest commit', 'commit', data.commit, data);
+    });
+};
+
 const onLogin = () => {
     server.request({
         action: 'login',
@@ -163,6 +241,7 @@ const addLogin = () => {
 
 const init = () => {
     addLogin();
+    addUpdate();
     addTests();
 };
 

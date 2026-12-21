@@ -56,8 +56,12 @@ class Context {
         return Json::load($this->setup->get('CONF_PATH') . '/types.json');
     }
 
+    public function is_password($pass) {
+        return strcasecmp(hash('sha512', $pass), $this->passhash) === 0;
+    }
+
     public function login_admin($pass) {
-        $this->session->set(Context::$AS_ADMIN_SESSION_KEY, strcasecmp(hash('sha512', $pass), $this->passhash) === 0);
+        $this->session->set(Context::$AS_ADMIN_SESSION_KEY, $this->is_password($pass));
         return $this->session->get(Context::$AS_ADMIN_SESSION_KEY);
     }
 
