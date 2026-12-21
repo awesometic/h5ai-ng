@@ -160,3 +160,37 @@ jobs:
           gh release create "$GITHUB_REF_NAME" "build/h5ai-$version.zip" \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "h5ai-ng $version" --notes-file notes.md
+
+  edge:
+    name: Edge pre-release
+    needs: [build, php, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Build the ZIP, named after this commit
+        run: |
+          # a commit cannot be counted from the release tag, which a fork may lack
+          npm pkg set version="$(node -p 'require("./package.json").version')+$GITHUB_RUN_NUMBER~${GITHUB_SHA::7}"
+          npm run release
+          mv build/h5ai-*.zip build/h5ai-edge.zip
+      - name: Replace the edge pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -n "s/^define('H5AI_VERSION', '\(.*\)');$/\1/p" build/_h5ai/public/index.php)"
+          test -n "$version"
+          gh release delete edge --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create edge build/h5ai-edge.zip --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "$version" \
+            --notes "Built from $GITHUB_SHA after its checks passed. Every new commit on main replaces it; it is not a release."

@@ -280,6 +280,9 @@ npm run release   # also build/h5ai-<version>.zip (needs zip)
 docker build -t h5ai-ng .
 ~~~
 
+Every commit on `main` that passes CI is also published as the `edge`
+pre-release, `h5ai-edge.zip`. It is a build of unreleased code, not a release.
+
 Bugs and pull requests go to [this repository][issues]. Open pull requests
 from the original h5ai are reviewed here one at a time.
 
