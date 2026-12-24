@@ -357,6 +357,7 @@
     - doc: array of strings
     - delay: number, delay in milliseconds after "dom-ready" before thumb-requesting starts
     - size: number, size in pixel of the generated thumbnails
+    - fit: boolean, show the whole picture instead of cropping it to fill the thumbnail
     - exif: boolean, use included EXIF thumbs if possible
     - chunksize: int, number of thumbs per request
     */
@@ -367,6 +368,7 @@
         "doc": ["x-pdf", "x-ps"],
         "delay": 1,
         "size": 240,
+        "fit": false,
         "exif": false,
         "chunksize": 20
     },

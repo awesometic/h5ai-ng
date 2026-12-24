@@ -135,6 +135,17 @@ def api(data, auth=False, headers=None):
     return result
 
 
+def image_size(body):
+    dimensions = subprocess.check_output(
+        ["docker", "exec", "-i", name, "php", "-r",
+         "$image = imagecreatefromstring(stream_get_contents(STDIN));"
+         "if ($image === false) exit(1);"
+         "echo json_encode([imagesx($image), imagesy($image)]);"],
+        input=body, timeout=60,
+    )
+    return json.loads(dimensions)
+
+
 def wait_for_logs(markers, timeout=30):
     paths = {
         "nginx_access": "/logs/nginx/access.log",
@@ -528,14 +539,14 @@ try:
         assert isinstance(thumb, str) and thumb.startswith("/_h5ai/"), thumbs
         status, body = request(thumb)
         assert status == 200 and body.startswith(b"\xff\xd8"), ("Thumbnail download", thumb, status)
-        dimensions = subprocess.check_output(
-            ["docker", "exec", "-i", name, "php", "-r",
-             "$image = imagecreatefromstring(stream_get_contents(STDIN));"
-             "if ($image === false) exit(1);"
-             "echo json_encode([imagesx($image), imagesy($image)]);"],
-            input=body, timeout=60,
-        )
-        assert json.loads(dimensions) == [320, 240], ("Thumbnail dimensions", thumb, dimensions)
+        dimensions = image_size(body)
+        assert dimensions == [320, 240], ("Thumbnail dimensions", thumb, dimensions)
+    # fit mode keeps the whole 16:9 image, and does not reuse the cropped thumbnail
+    docker("exec", name, "sed", "-i", 's/"fit": false,/"fit": true,/', OPTIONS)
+    fitted = api({"action": "get", "thumbs": requested_thumbs[:1]})["thumbs"][0]
+    dimensions = image_size(request(fitted)[1])
+    assert dimensions == [320, 180], ("Fitted thumbnail dimensions", fitted, dimensions)
+    docker("exec", name, "sed", "-i", 's/"fit": true,/"fit": false,/', OPTIONS)
     # sizes the interface never requests are refused, so the cache cannot grow without bound
     odd = api({"action": "get", "thumbs": [{"type": "img", "href": "/image.png", "width": 121, "height": 80}]})
     assert odd["thumbs"] == [None], ("Arbitrary thumbnail size", odd)

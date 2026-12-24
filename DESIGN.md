@@ -380,6 +380,7 @@ The parent-folder row hides its date and size.
 ### Tiles (grid and icons views)
 2px-radius floated tiles on an 8px margin, white on hover Panel Mist, lifted on hover.
 The icons view sets the icon or thumbnail in a Panel Mist landscape well above a centered label.
+With `thumbnails.fit` on, a thumbnail keeps its picture's shape, centered in its box with the box's own background around it; the preview's loading placeholder still fills its circle.
 
 ### Selection
 Hovering an item shows the selector badge: a Link Sky Deep square at 0.8 alpha with a white check (3.57:1), full opacity (5.03:1) when the pointer is on the badge.
