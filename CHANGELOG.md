@@ -5,7 +5,12 @@
 
 ## Unreleased
 
-* thumbnails: with the new option `thumbnails.fit`, thumbnails show the whole picture instead of cropping it; it is off by default
+* thumbnails: set the new option `thumbnails.fit` to `true` to show the whole picture instead of cropping it to fill the thumbnail; it is off by default
+* thumbnails: set the new option `thumbnails.filmStrip` to `true` to draw a film strip over video thumbnails; it is off by default
+
+### Contributors
+
+- @badda71 — Added the fit mode ([#12](https://github.com/awesometic/h5ai-ng/pull/12)) and the film strip on video thumbnails ([#11](https://github.com/awesometic/h5ai-ng/pull/11))
 
 
 ## v0.31.7 - *2026-12-23*

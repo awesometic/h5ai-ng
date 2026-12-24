@@ -360,6 +360,7 @@
     - fit: boolean, show the whole picture instead of cropping it to fill the thumbnail
     - exif: boolean, use included EXIF thumbs if possible
     - chunksize: int, number of thumbs per request
+    - filmStrip: boolean, draw film perforations over video thumbnails
     */
     "thumbnails": {
         "enabled": true,
@@ -370,7 +371,8 @@
         "size": 240,
         "fit": false,
         "exif": false,
-        "chunksize": 20
+        "chunksize": 20,
+        "filmStrip": false
     },
 
     /*

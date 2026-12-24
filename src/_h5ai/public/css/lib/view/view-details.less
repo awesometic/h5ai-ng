@@ -89,6 +89,14 @@
             .rounded;
             box-shadow: 0 0 1px 0 rgba(0,0,0,0.2);
         }
+
+        // keep the film strip on the picture, inside the padding
+        &.film::after {
+            top: 8px;
+            right: 8px;
+            bottom: 8px;
+            left: 8px;
+        }
     }
 
     .label, .date, .size {

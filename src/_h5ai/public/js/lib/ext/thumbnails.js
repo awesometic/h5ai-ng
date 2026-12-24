@@ -11,10 +11,18 @@ const settings = Object.assign({
     delay: 1,
     size: 100,
     exif: false,
-    chunksize: 20
+    chunksize: 20,
+    filmStrip: false
 }, allsettings.thumbnails);
 const landscapeRatio = 4 / 3;
 
+
+const showThumb = (item, shape, type, src) => {
+    const $img = item.$view.find(`.icon.${shape} img`).addCls('thumb').attr('src', src);
+    if (type === 'mov' && settings.filmStrip) {
+        $img.parent().addCls('film');
+    }
+};
 
 const queueItem = (queue, item) => {
     let type = null;
@@ -30,7 +38,7 @@ const queueItem = (queue, item) => {
     }
 
     if (item.thumbSquare) {
-        item.$view.find('.icon.square img').addCls('thumb').attr('src', item.thumbSquare);
+        showThumb(item, 'square', type, item.thumbSquare);
     } else {
         queue.push({
             type,
@@ -39,14 +47,14 @@ const queueItem = (queue, item) => {
             callback: src => {
                 if (src && item.$view) {
                     item.thumbSquare = src;
-                    item.$view.find('.icon.square img').addCls('thumb').attr('src', src);
+                    showThumb(item, 'square', type, src);
                 }
             }
         });
     }
 
     if (item.thumbRational) {
-        item.$view.find('.icon.landscape img').addCls('thumb').attr('src', item.thumbRational);
+        showThumb(item, 'landscape', type, item.thumbRational);
     } else {
         queue.push({
             type,
@@ -55,7 +63,7 @@ const queueItem = (queue, item) => {
             callback: src => {
                 if (src && item.$view) {
                     item.thumbRational = src;
-                    item.$view.find('.icon.landscape img').addCls('thumb').attr('src', src);
+                    showThumb(item, 'landscape', type, src);
                 }
             }
         });
