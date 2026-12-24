@@ -3,7 +3,7 @@
 <!-- End each version with an optional ### Contributors section. Verify PRs and credit each human contributor except the repository owner (awesometic) once as in v0.31.7. Omit the section if there are none. -->
 
 
-## Unreleased
+## v0.31.8 - *2026-12-24*
 
 * thumbnails: set the new option `thumbnails.fit` to `true` to show the whole picture instead of cropping it to fill the thumbnail; it is off by default
 * thumbnails: set the new option `thumbnails.filmStrip` to `true` to draw a film strip over video thumbnails; it is off by default
