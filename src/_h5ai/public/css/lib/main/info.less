@@ -73,6 +73,77 @@
         width: 320px;
     }
 
+    #update {
+        max-width: 528px;
+        margin: 48px auto 0 auto;
+        text-align: left;
+
+        h2 {
+            padding: 0 12px;
+            font-size: 1.4em;
+            font-weight: normal;
+            overflow-wrap: anywhere;
+        }
+
+        ul {
+            list-style-type: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        li {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px 12px;
+            padding: 8px 12px;
+            border-bottom: 1px solid @col-border;
+        }
+
+        .label {
+            width: 110px;
+        }
+
+        .version {
+            flex: 1 1 auto;
+        }
+
+        .action {
+            margin-left: auto;
+        }
+
+        button {
+            .el-button;
+            border: none;
+            padding: 0 12px;
+            line-height: 28px;
+            font: inherit;
+
+            &:disabled {
+                cursor: default;
+                opacity: 0.4;
+                box-shadow: none;
+            }
+        }
+    }
+
+    #update-problems li {
+        color: @col-error;
+    }
+
+    #update-pass {
+        .el-input;
+        margin: 8px 12px;
+        padding: 0 12px;
+        line-height: 28px;
+        width: 200px;
+
+        &::placeholder {
+            color: @col-text-secondary;
+            opacity: 1;
+        }
+    }
+
     #tests {
         display: inline-block;
         text-align: left;

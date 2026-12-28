@@ -3,6 +3,11 @@
 <!-- End each version with an optional ### Contributors section. Verify PRs and credit each human contributor except the repository owner (awesometic) once as in v0.31.7. Omit the section if there are none. -->
 
 
+## Unreleased
+
+* info page: with `update.enabled` in `options.json`, a logged-in admin can install the latest release or the latest commit from a GitHub repository; this needs your own password and PHP write access to `_h5ai`, and is not for Docker
+
+
 ## v0.31.8 - *2026-12-24*
 
 * thumbnails: set the new option `thumbnails.fit` to `true` to show the whole picture instead of cropping it to fill the thumbnail; it is off by default

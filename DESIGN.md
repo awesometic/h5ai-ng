@@ -444,6 +444,8 @@ Test results are 1.4em, with the status in bold Pass Green or Fail Red.
 The password field is named with `aria-label="password"` and its placeholder uses Ink Secondary at full opacity (4.54:1 on Panel Mist).
 Under the 52px page title, `h5ai-ng`, sits one line in Ink Secondary: "h5ai-ng is a fork of h5ai by Lars Jung, released under the MIT license", with "h5ai" linking to the original site in Link Sky Deep.
 The donation form that used to sit there is gone; the product takes no payments.
+With `update.enabled`, an update block sits above the test results: the source repository as a 1.4em heading, reasons that block an update in Fail Red, a password input, and one Hairline-ruled row each for the installed version, the latest release and the latest commit.
+A row ends with the button ("update now" or "install older") or the words "up to date"; a blocked button is disabled at 0.4 opacity without the Raised shadow.
 
 ### Icons
 Two kinds, both SVG.

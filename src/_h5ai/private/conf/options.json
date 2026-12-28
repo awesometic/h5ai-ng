@@ -10,6 +10,23 @@
 
 
     /*
+    Update h5ai-ng from the info page.
+
+    A logged-in admin can install the latest release, or the build of the latest
+    commit, from a GitHub repository. This needs a password of your own (passhash)
+    and write access for PHP to the _h5ai folder. In Docker, update the image
+    instead.
+
+    - repo: string, the GitHub repository to update from, as "owner/name"
+    */
+    "update": {
+        "enabled": false,
+        "repo": "awesometic/h5ai-ng"
+    },
+
+
+
+    /*
     Resources.
 
     Additional script and style tags added to all pages. Paths not beginning

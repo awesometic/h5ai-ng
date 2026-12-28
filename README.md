@@ -181,6 +181,43 @@ default.
 PHP 8.3 or later is required. Visitors need Chrome or Edge 91, Firefox 90 or
 Safari 15; older browsers get a plain list.
 
+### Update from the info page
+
+The info page can install the latest release, or the build of the latest commit,
+from a GitHub repository. This is for your own server; in Docker, pull the new
+image instead.
+
+1. Set your own password (see [Configuration](#configuration)) and, in
+   `options.json`, set `update.enabled` to `true`. `update.repo` names the
+   repository. A fork needs GitHub Actions enabled to publish its commits.
+2. Let PHP write to the whole `_h5ai` folder. With your web server's group, for
+   example:
+
+   ~~~sh
+   sudo chgrp -R www-data _h5ai
+   sudo chmod -R g+w _h5ai
+   ~~~
+
+   Add yourself to that group to keep editing files after an update. This also
+   lets PHP change its own code, so grant it only if you want the buttons.
+3. Open `/_h5ai/public/index.php`, log in and choose a version.
+
+An update keeps `options.json`, `private/themes/custom` and `public/ext`, and
+replaces everything else that h5ai-ng ships. The previous version stays in
+`_h5ai/private/backup/`. To go back, for instance when a build does not start:
+
+~~~sh
+cd /path/to/_h5ai
+sudo mv private/backup /root/h5ai-previous
+sudo rm -rf private public
+sudo mv /root/h5ai-previous/private /root/h5ai-previous/public .
+sudo mv public/index.php.off public/index.php
+sudo mv public/.htaccess.off public/.htaccess
+~~~
+
+The last two files are renamed in the backup so that the old version cannot be
+run from there.
+
 
 ## Configuration
 
@@ -279,6 +316,9 @@ npm run build     # build/_h5ai
 npm run release   # also build/h5ai-<version>.zip (needs zip)
 docker build -t h5ai-ng .
 ~~~
+
+Every commit on `main` that passes CI is also published as the `edge`
+pre-release, `h5ai-edge.zip`. It is a build of unreleased code, not a release.
 
 Bugs and pull requests go to [this repository][issues]. Open pull requests
 from the original h5ai are reviewed here one at a time.

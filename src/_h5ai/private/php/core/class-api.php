@@ -13,7 +13,7 @@ class Api {
 
     public function apply() {
         $action = $this->request->query('action');
-        $supported = ['download', 'get', 'login', 'logout'];
+        $supported = ['download', 'get', 'login', 'logout', 'update', 'versions'];
         Util::json_fail(Util::ERR_UNSUPPORTED, 'unsupported action', !in_array($action, $supported));
 
         $methodname = 'on_' . $action;
@@ -122,5 +122,58 @@ class Api {
 
     private function on_logout() {
         Util::json_exit(['asAdmin' => $this->context->logout_admin()]);
+    }
+
+    private function on_versions() {
+        $update = $this->get_update();
+        session_write_close();
+
+        $response = ['installed' => H5AI_VERSION, 'problems' => $this->get_update_problems($update)];
+        foreach (['release', 'commit'] as $channel) {
+            $found = $update->find($channel);
+            $response[$channel] = $found === null ? null : [
+                'version' => $found['version'],
+                'older' => Update::is_older($found['version'], H5AI_VERSION)
+            ];
+        }
+        Util::json_exit($response);
+    }
+
+    private function on_update() {
+        $update = $this->get_update();
+
+        // asked again, so that no other site can start an update through the admin's session
+        $pass = $this->request->query('pass');
+        Util::json_fail(Util::ERR_FAILED, 'wrong password', !is_string($pass) || !$this->context->is_password($pass));
+        $channel = $this->request->query('channel');
+        Util::json_fail(Util::ERR_ILLIGAL_PARAM, 'unknown channel', !in_array($channel, ['release', 'commit'], true));
+        $problems = $this->get_update_problems($update);
+        Util::json_fail(Util::ERR_FAILED, implode(' ', $problems), count($problems) > 0);
+
+        session_write_close();
+        set_time_limit(0);
+        ignore_user_abort(true);
+        try {
+            Util::json_exit(['version' => $update->install($channel)]);
+        } catch (Exception $e) {
+            Util::json_fail(Util::ERR_FAILED, $e->getMessage());
+        }
+    }
+
+    // for a logged-in admin of an installation that turned updating on
+    private function get_update() {
+        $enabled = $this->context->query_option('update.enabled', false) && $this->context->is_admin();
+        Util::json_fail(Util::ERR_DISABLED, 'update disabled', !$enabled);
+
+        $repo = $this->context->query_option('update.repo', 'awesometic/h5ai-ng');
+        return new Update($this->context->get_setup()->get('H5AI_PATH'), $repo);
+    }
+
+    private function get_update_problems($update) {
+        $problems = $update->get_problems();
+        if (!$this->context->query_option('hasCustomPasshash', false)) {
+            array_unshift($problems, 'Set your own password first: passhash in options.json.');
+        }
+        return $problems;
     }
 }
