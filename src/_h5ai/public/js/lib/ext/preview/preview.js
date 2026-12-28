@@ -3,6 +3,7 @@ const event = require('../../core/event');
 const resource = require('../../core/resource');
 const allsettings = require('../../core/settings');
 const store = require('../../core/store');
+const l10n = require('../l10n');
 
 const win = global.window;
 const settings = Object.assign({
@@ -24,6 +25,12 @@ const overlayTpl =
                     <li id="pv-bar-close" class="bar-button l10n_lb-close"><img src="${resource.image('preview-close')}" alt=""/></li>
                 </ul>
             </div>
+        </div>`;
+// stands in for a file that the browser cannot open
+const unplayableTpl =
+        `<div id="pv-content-unplayable">
+            <p class="l10n-cannotOpen">Your browser can't open this file.</p>
+            <a class="l10n-download" download>download</a>
         </div>`;
 const storekey = 'ext/preview';
 
@@ -264,6 +271,16 @@ const showSpinner = (show, src, delay) => {
     $spinner.show();
 };
 
+const unplayable = item => {
+    const $content = dom(unplayableTpl);
+    $content.find('a')
+        .attr('href', item.absHref)
+        // the overlay turns Enter into next
+        .on('keydown', ev => ev.stopPropagation());
+    return $content;
+};
+
+// `load` resolves with the content to show, or with null when the browser cannot open the file
 const Session = (items, idx, load, adjust) => {
     const inst = Object.assign(Object.create(Session.prototype), {items, load, adjust});
     inst.setIdx(idx);
@@ -296,7 +313,12 @@ Session.prototype = {
             // .then(x => new Promise(resolve => setTimeout(() => resolve(x), 1000)))
             .then($content => {
                 if (item === this.item) {
-                    dom('#pv-container').clr().app($content).show();
+                    dom('#pv-container').clr().app($content || unplayable(item)).show();
+                    if (!$content) {
+                        l10n.update();
+                        // entering cleared the name, and there is no media to add its details
+                        setLabels([item.label]);
+                    }
                     showSpinner(false);
                     updateGui();
                 }

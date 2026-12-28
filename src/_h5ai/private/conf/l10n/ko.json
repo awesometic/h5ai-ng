@@ -1,6 +1,7 @@
 {
     "lang": "한국어",
 
+    "cannotOpen": "브라우저에서 이 파일을 열 수 없습니다.",
     "dateFormat": "YYYY-MM-DD HH:mm",
     "details": "자세히",
     "download": "다운로드",

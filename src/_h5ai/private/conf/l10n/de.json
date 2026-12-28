@@ -1,6 +1,7 @@
 {
     "lang": "deutsch",
 
+    "cannotOpen": "Der Browser kann diese Datei nicht öffnen.",
     "dateFormat": "DD.MM.YYYY HH:mm",
     "details": "Details",
     "download": "Download",
