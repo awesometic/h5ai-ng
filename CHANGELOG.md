@@ -3,6 +3,11 @@
 <!-- End each version with an optional ### Contributors section. Verify PRs and credit each human contributor except the repository owner (awesometic) once as in v0.31.7. Omit the section if there are none. -->
 
 
+## Unreleased
+
+* thumbnails: videos without `ffmpeg` or `avconv`, and PDFs without `convert` or `gm`, are no longer read as pictures, which could keep the server busy until PHP was killed; an `.ico` or damaged file no longer breaks the other thumbnails requested with it
+
+
 ## v0.31.8 - *2026-12-24*
 
 * thumbnails: set the new option `thumbnails.fit` to `true` to show the whole picture instead of cropping it to fill the thumbnail; it is off by default

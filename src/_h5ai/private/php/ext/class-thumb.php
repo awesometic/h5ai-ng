@@ -31,7 +31,8 @@ class Thumb {
             return null;
         }
 
-        $capture_path = $source_path;
+        // without a program that reads it, a video or document has no picture to scale
+        $capture_path = null;
         if ($type === 'img') {
             $capture_path = $source_path;
         } elseif ($type === 'mov') {
@@ -48,7 +49,7 @@ class Thumb {
             }
         }
 
-        return $this->thumb_href($capture_path, $width, $height);
+        return $capture_path === null ? null : $this->thumb_href($capture_path, $width, $height);
     }
 
     private function thumb_href($source_path, $width, $height) {
@@ -151,19 +152,16 @@ class Image {
             return;
         }
 
-        $this->source_file = $filename;
-
-        list($this->width, $this->height, $this->type) = @getimagesize($this->source_file);
-
-        if (!$this->width || !$this->height) {
-            $this->source_file = null;
-            $this->width = null;
-            $this->height = null;
-            $this->type = null;
+        // only a file that GD can decode becomes the source; it reads a size from some it cannot, such as .ico
+        $size = @getimagesize($filename);
+        $source = $size && $size[0] && $size[1] ? @imagecreatefromstring(file_get_contents($filename)) : false;
+        if (!$source) {
             return;
         }
 
-        $this->source = imagecreatefromstring(file_get_contents($this->source_file));
+        $this->source_file = $filename;
+        list($this->width, $this->height, $this->type) = $size;
+        $this->source = $source;
     }
 
     public function save_dest_jpeg($filename, $quality = 80) {
