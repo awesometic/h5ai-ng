@@ -46,6 +46,9 @@ class Api {
     }
 
     private function on_get() {
+        // nothing here writes to the session, and holding it would make the visitor's next request wait
+        session_write_close();
+
         $response = [];
 
         foreach (['langs', 'options', 'types'] as $name) {

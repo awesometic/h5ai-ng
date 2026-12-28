@@ -6,6 +6,7 @@
 ## Unreleased
 
 * thumbnails: videos without `ffmpeg` or `avconv`, and PDFs without `convert` or `gm`, are no longer read as pictures, which could keep the server busy until PHP was killed; an `.ico` or damaged file no longer breaks the other thumbnails requested with it
+* opening a folder no longer waits while thumbnails for the same visitor are still being made
 
 
 ## v0.31.8 - *2026-12-24*
