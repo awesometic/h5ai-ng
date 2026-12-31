@@ -35,6 +35,7 @@ const boot = async ({url, root, id, override, cookie, files = [], thumbnails = {
     const appearance = {types: {}, ui: {'view-icons': modeIcon}, choices: ['light', 'dark', '0', 'default'], cookieName};
 
     const requests = [];
+    const previewed = [];
     const cookieJar = new CookieJar();
     if (cookie) {
         cookieJar.setCookieSync(cookie, url);
@@ -59,6 +60,16 @@ const boot = async ({url, root, id, override, cookie, files = [], thumbnails = {
             win.HTMLCanvasElement.prototype.toDataURL = () => 'data:,';
             // jsdom has no CSS.supports; answer as a browser that meets the build target
             win.CSS = {supports: () => true};
+            // jsdom loads no media; the tests fire the events on the preview's elements themselves
+            win.HTMLMediaElement.prototype.load = () => {};
+            win.HTMLMediaElement.prototype.pause = () => {};
+            const {setAttribute} = win.Element.prototype;
+            win.Element.prototype.setAttribute = function record(name, value) {
+                if (name === 'src' && this.id.startsWith('pv-content-')) {
+                    previewed.push(this);
+                }
+                Reflect.apply(setAttribute, this, [name, value]);
+            };
             win.XMLHttpRequest = class {
                 open() {}
                 setRequestHeader() {}
@@ -96,6 +107,7 @@ const boot = async ({url, root, id, override, cookie, files = [], thumbnails = {
     const buttons = Array.from(window.document.querySelectorAll('#appearance-settings button'));
     return {
         window,
+        previewed,
         buttons,
         press: label => buttons.find(button => button.textContent === label).click(),
         pressed: () => buttons.filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.textContent),
@@ -197,7 +209,43 @@ const check_film_strip = async () => {
         'the film strip is not on exactly the video thumbnails');
 };
 
-check_picker().then(check_reset).then(check_preview_input).then(check_film_strip).then(() => {
+// a file the browser cannot open gets a download button in place of the spinner
+const check_unplayable = async () => {
+    const files = ['a.avi', 'b.mp3', 'c.jpg', 'd.mp4'];
+    const page = await boot({url: 'http://localhost/', root: '/', id: '0', override: 0, files});
+    const {document, Event} = page.window;
+    const container = document.querySelector('#pv-container');
+    // each kind of preview is its own list of files
+    const open = async name => {
+        Array.from(document.querySelectorAll('#items .item a'))
+            .find(a => a.textContent.includes(name))
+            .dispatchEvent(new Event('click', {bubbles: true, cancelable: true}));
+        await wait(50);
+    };
+
+    for (const name of files.slice(0, 3)) {
+        await open(name);
+        page.previewed.at(-1).dispatchEvent(new Event('error'));
+        await wait(50);
+        const link = container.querySelector('#pv-content-unplayable a[download]');
+        assert.ok(link, `${name} left the preview without a download button`);
+        assert.strictEqual(link.getAttribute('href'), '/' + name);
+        assert.strictEqual(document.querySelector('#pv-buttons .bar-left')?.textContent, name, 'the bar lost the file name');
+        assert.strictEqual(link.textContent, 'download');
+        assert.strictEqual(container.querySelector('p').textContent, 'Your browser can\'t open this file.');
+        assert.ok(document.querySelector('#pv-spinner').classList.contains('hidden'), `${name} still spins`);
+        document.querySelector('#pv-bar-close').click();
+    }
+
+    await open('d.mp4');
+    page.previewed.at(-1).dispatchEvent(new Event('loadedmetadata'));
+    await wait(50);
+    assert.ok(container.querySelector('#pv-content-vid'), 'a playable video is not shown');
+    assert.ok(!container.querySelector('#pv-content-unplayable'), 'the note stayed beside a playable video');
+    page.window.close();
+};
+
+check_picker().then(check_reset).then(check_preview_input).then(check_film_strip).then(check_unplayable).then(() => {
     assert.deepStrictEqual(errors, [], 'bundle raised errors');
     console.log('bundle boots');
 }).catch(err => {

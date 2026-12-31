@@ -2,6 +2,7 @@
 {
     "lang": "english",
 
+    "cannotOpen": "Your browser can't open this file.",
     "close": "close",
     "dateFormat": "YYYY-MM-DD HH:mm",
     "details": "details",

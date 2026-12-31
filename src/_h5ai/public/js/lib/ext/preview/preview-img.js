@@ -45,11 +45,13 @@ const requestSample = href => {
 const load = item => {
     return Promise.resolve(item.absHref)
         .then(href => {
-            return settings.size ? requestSample(href) : href;
+            // no sample, as for an .ico, does not mean the browser cannot show the file itself
+            return settings.size ? requestSample(href).then(sample => sample || href) : href;
         })
         .then(href => new Promise(resolve => {
             const $el = dom(tpl)
                 .on('load', () => resolve($el))
+                .on('error', () => resolve(null))
                 .attr('src', href);
         }));
 };

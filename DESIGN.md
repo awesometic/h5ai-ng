@@ -427,6 +427,7 @@ On touch, a one-finger horizontal swipe moves to the previous or next item and a
 Text previews sit on a white sheet, at most 960px wide, in mono type for source and 1.1em body type for Markdown, with links in their own blues; long lines wrap.
 Their text can be selected and copied; a selection that ends beside the sheet leaves the preview open, and Ctrl and Cmd shortcuts stay with the browser.
 Loading shows a half-opaque circular placeholder and a 100px spinner.
+A video, audio or image file the browser cannot open gets a small raised sheet in its place: one line saying so and a download button in the default button style.
 
 ### Info panel
 A 240px right column: a 180px icon or thumbnail, a block ruled top and bottom with hairlines holding the name (16px), time, size, and item counts at 20px lines, and a 200px QR code.

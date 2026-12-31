@@ -16,6 +16,7 @@ const defaultTranslations = {
     isoCode: 'en',
     lang: 'english',
 
+    cannotOpen: 'Your browser can\'t open this file.',
     dateFormat: 'YYYY-MM-DD HH:mm',
     details: 'details',
     close: 'close',
@@ -152,3 +153,6 @@ const init = () => {
 
 
 init();
+
+// for elements added after the page was localized
+module.exports = {update: () => update()};
