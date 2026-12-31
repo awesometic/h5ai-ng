@@ -24,6 +24,8 @@ npm run lint           # eslint
 npm test               # JS unit tests
 npm run build          # build/_h5ai
 node test/bundle.js    # boots the built bundle in jsdom (after build)
+php test/thumbnails.php  # thumbnail tests (needs PHP 8.3+)
+php test/session.php   # session test (needs PHP 8.3+)
 npm run release        # build + build/h5ai-<version>.zip (needs `zip`)
 docker buildx build --load -t h5ai-ng:test .
 python3 docker/smoke.py h5ai-ng:test linux/arm64   # or linux/amd64
